@@ -1,6 +1,6 @@
 # Operating GenUI Lab
 
-[Production](https://genui.ensive.dev) runs on a dedicated DigitalOcean Ubuntu 24.04 x64 Droplet in London. Vercel manages DNS. The public GitHub repository remains [Ensive/genui-lab](https://github.com/Ensive/genui-lab).
+[Production](https://genui.ensive.dev) runs on a dedicated DigitalOcean Ubuntu 24.04 x64 Droplet in London. Vercel manages DNS. The explicit genui A record points at the Droplet and takes precedence over the domain wildcard. The public GitHub repository remains [Ensive/genui-lab](https://github.com/Ensive/genui-lab).
 
 ```mermaid
 flowchart LR
@@ -37,10 +37,11 @@ A main push runs CI, verifies deterministic evals, builds the browser and bundle
 gh run list -R Ensive/genui-lab --workflow ci.yml --branch main --event push
 bash ops/promote.sh RUN_ID
 curl -fsS https://genui.ensive.dev/healthz
+gh workflow run ci.yml -R Ensive/genui-lab --ref main
 GENUI_BASE_URL=https://genui.ensive.dev GENUI_LIVE=1 pnpm test:e2e
 ```
 
-The script verifies the workflow, branch, event, conclusion and checksum. The host atomically swaps the current symlink and restarts the unprivileged service. A failed local readiness check attempts to restore the previous release. Public TLS, streaming, browser and header checks remain separate. For a manual rollback choose a previously verified full SHA from the release directory.
+The script verifies the workflow, branch, event, conclusion and checksum. It stages a new directory and refuses to overwrite an existing SHA with a different or unknown checksum. The main-branch workflow dispatch runs the full browser suite against the public domain including inference. The host atomically swaps the current symlink and restarts the unprivileged service. A failed local readiness check attempts to restore the previous release. Public TLS, streaming, browser and header checks remain separate. For a manual rollback choose a previously verified full SHA from the release directory.
 
 ```bash
 bash ops/ssh.sh 'readlink -f /srv/genui/current'

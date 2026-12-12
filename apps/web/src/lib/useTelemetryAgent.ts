@@ -9,6 +9,8 @@ import type { TelemetryAnalysis } from "@genui-lab/domain";
 import { TELEMETRY_DEMO_001 } from "@genui-lab/fixtures";
 import { useEffect, useRef, useState } from "react";
 
+type ProtocolEntry = { id: string; event: BaseEvent };
+
 type Agent = TelemetryFixtureAgent | HttpAgent;
 type Source = "fixture" | "live";
 type Usage = {
@@ -29,11 +31,12 @@ export function useTelemetryAgent() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [text, setText] = useState("");
-  const [protocolEvents, setProtocolEvents] = useState<BaseEvent[]>([]);
+  const [protocolEvents, setProtocolEvents] = useState<ProtocolEntry[]>([]);
   const [sharedState, setSharedState] = useState<unknown>(null);
   const [pendingInterrupt, setPending] = useState<Interrupt | null>(null);
   const [usage, setUsage] = useState<Usage>(emptyUsage);
   const current = useRef<Agent | null>(null);
+  const received = useRef(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -102,7 +105,9 @@ export function useTelemetryAgent() {
           onEvent: ({ event }) => {
             if (current.current !== agent) return;
             const parsed = EventSchema.parse(event);
-            setProtocolEvents((events) => [...events, parsed]);
+            received.current += 1;
+            const entry = { id: `protocol:${received.current}`, event: parsed };
+            setProtocolEvents((events) => [...events, entry]);
             if (parsed.type === EventType.TEXT_MESSAGE_CONTENT)
               setText((previous) => previous + parsed.delta);
             if (parsed.type === EventType.STATE_SNAPSHOT)

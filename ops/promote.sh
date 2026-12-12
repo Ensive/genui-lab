@@ -11,5 +11,18 @@ scratch=$(mktemp -d)
 gh run download "$run" -R "$repo" -n "genui-$sha" -D "$scratch"
 cd "$scratch"
 shasum -c release.sha256
-bash "$ops/ssh.sh" "install -d /srv/genui/releases/$sha && tar -xzf - -C /srv/genui/releases/$sha && /usr/local/sbin/genui-activate $sha" < release.tar.gz
+bundle=$(shasum -a 256 release.tar.gz | cut -d ' ' -f1)
+bash "$ops/ssh.sh" "set -eu
+cd /srv/genui/releases
+if test -e '$sha'; then
+  test -f '$sha/.bundle-sha256' && test \"\$(cat '$sha/.bundle-sha256')\" = '$bundle' || { echo 'Existing release has a different or unknown checksum' >&2; exit 1; }
+  cat >/dev/null
+else
+  stage=\$(mktemp -d .incoming.XXXXXXXX)
+  tar -xzf - -C \"\$stage\"
+  echo '$bundle' > \"\$stage/.bundle-sha256\"
+  chmod 755 \"\$stage\"
+  mv -T \"\$stage\" '$sha'
+fi
+/usr/local/sbin/genui-activate $sha" < release.tar.gz
 curl -fsS https://genui.ensive.dev/healthz

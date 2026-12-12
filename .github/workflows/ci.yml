@@ -104,8 +104,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @genui-lab/web exec playwright install --with-deps chromium
-      - name: Verify the deployed model stream
-        run: pnpm --filter @genui-lab/web exec playwright test -g 'opt-in real model'
+      - name: Verify the public HTTPS release and model stream
+        run: pnpm test:e2e
         env:
           GENUI_LIVE: "1"
           GENUI_BASE_URL: https://genui.ensive.dev

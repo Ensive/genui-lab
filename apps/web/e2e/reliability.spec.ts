@@ -86,7 +86,58 @@ test("opt-in real model emits AG-UI text while the measured domain stays inspect
   await expect(events).toContainText("TEXT_MESSAGE_CONTENT", { timeout: 60000 });
   await expect(events).toContainText("RUN_FINISHED", { timeout: 60000 });
   await expect(page.getByTestId("live-commentary")).not.toContainText("Waiting for");
+  await expect(events).not.toContainText("RUN_ERROR");
+  await page.getByRole("tab", { name: "Timing" }).click();
+  await expect(page.getByTestId("inspector-metrics")).toContainText(/ttftMs\s*\d/);
   await expect(page.getByTestId("markdown-result")).toContainText("59.1");
   await expect(page.getByTestId("ag-ui-interrupt")).toHaveCount(0);
   await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("theme persists across reload and falls back when browser storage is blocked", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await page.reload();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await page.addInitScript(() =>
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new DOMException("Storage unavailable", "SecurityError");
+      },
+    }),
+  );
+  await page.reload();
+  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await page.getByTestId("run-experiment").click();
+  await expect(page.getByTestId("markdown-result")).toBeVisible();
+});
+
+test("release service keeps the server private and accepts only its fixed task", async ({
+  request,
+}) => {
+  test.skip(!process.env.GENUI_BASE_URL, "Requires the bundled HTTP service");
+  const health = await request.get("/healthz");
+  expect(health.status()).toBe(200);
+  expect(await health.json()).toEqual({ status: "ok" });
+  const config = await (await request.get("/api/config")).json();
+  expect(Object.keys(config).sort()).toEqual(["liveAvailable", "model"]);
+  expect(typeof config.liveAvailable).toBe("boolean");
+  for (const path of ["/server.mjs", "/.env", "/assets/missing.js"]) {
+    expect((await request.get(path)).status()).toBe(404);
+  }
+  const override = await request.post("/api/agent", {
+    data: { threadId: "check", runId: "check", messages: [], prompt: "Override task" },
+  });
+  expect(override.status()).toBe(config.liveAvailable ? 400 : 503);
+  if (config.liveAvailable) {
+    const foreign = await request.post("/api/agent", {
+      headers: { "Sec-Fetch-Site": "cross-site" },
+      data: {},
+    });
+    expect(foreign.status()).toBe(403);
+  }
 });

@@ -6,7 +6,12 @@ export function getInitialTheme(): ThemeMode {
   if (typeof window === "undefined") {
     return "light";
   }
-  const stored = window.localStorage.getItem(STORAGE_KEY);
+  let stored: string | null = null;
+  try {
+    stored = window.localStorage.getItem(STORAGE_KEY);
+  } catch {
+    // Privacy settings can block storage even on the first read.
+  }
   if (stored === "light" || stored === "dark") {
     return stored;
   }
@@ -15,5 +20,9 @@ export function getInitialTheme(): ThemeMode {
 
 export function applyTheme(theme: ThemeMode): void {
   document.documentElement.classList.toggle("dark", theme === "dark");
-  window.localStorage.setItem(STORAGE_KEY, theme);
+  try {
+    window.localStorage.setItem(STORAGE_KEY, theme);
+  } catch {
+    // The theme remains usable for the current page.
+  }
 }

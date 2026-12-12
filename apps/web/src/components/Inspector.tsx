@@ -14,7 +14,7 @@ type InspectorTab =
 
 interface InspectorProps {
   run: ExperimentRun | null;
-  protocolEvents?: unknown[];
+  protocolEvents?: { id: string; event: { type: string } }[];
   sharedState?: unknown;
   route?: RouteDecision;
   intent?: string;
@@ -92,7 +92,7 @@ export function Inspector({
               aria-selected={tab === item.id}
               onClick={() => setTab(item.id)}
               className={cn(
-                "rounded px-2 py-1 text-xs font-medium transition-colors",
+                "rounded px-2 py-1 text-xs font-medium",
                 tab === item.id
                   ? "bg-[var(--color-accent-soft)] text-[var(--color-accent)]"
                   : "text-[var(--color-ink-muted)] hover:bg-[var(--color-panel-muted)]",
@@ -203,17 +203,10 @@ export function Inspector({
               <p className="text-sm text-[var(--color-ink-muted)]">No protocol events yet.</p>
             ) : (
               <ol className="space-y-2 font-mono text-[11px]">
-                {protocolEvents.map((event, index) => {
-                  const type =
-                    typeof event === "object" && event !== null && "type" in event
-                      ? String((event as { type: unknown }).type)
-                      : "unknown";
+                {protocolEvents.map(({ id, event }) => {
                   return (
-                    <li
-                      key={`${type}-${String(index)}`}
-                      className="rounded border border-[var(--color-line)] px-2 py-1.5"
-                    >
-                      <span className="text-[var(--color-accent)]">{type}</span>
+                    <li key={id} className="rounded border border-[var(--color-line)] px-2 py-1.5">
+                      <span className="text-[var(--color-accent)]">{event.type}</span>
                       <pre className="mt-1 overflow-auto whitespace-pre-wrap text-[10px] text-[var(--color-ink-muted)]">
                         {JSON.stringify(event, null, 2)}
                       </pre>

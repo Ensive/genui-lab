@@ -14,6 +14,10 @@ The deterministic suite runs with `pnpm evals`. The inputs are synthetic, versio
 | UI stability | Browser tests compare normalized results across modes, keyboard behavior and document width at 390 and 1280 px | Chromium checks do not establish compatibility with every browser |
 | Agent | Offline interrupt/resume, invalid approval types, and an opt-in real model text stream | Model latency and output vary. A successful stream does not certify the text |
 
+### Reference observations
+
+For the December 12 release fixture, serialized payload lengths were Markdown 1,119 bytes, Tool UI 5,056, json-render 2,007, A2UI 2,127, OpenUI 1,624 and MCP App 4,439. The payloads carry different amounts of data. Tool UI includes series and MCP App includes the full analysis. The six modes are not a compression benchmark. Both routing strategies matched all 12 held-out examples. The 4-kind catalog missed five kinds, the 7-kind catalog missed two and both larger catalogs covered the fixture. Re-run after changing the fixture or adapter versions.
+
 ## Replay v1
 
 Run from the root with a fresh absolute filename. Creation uses exclusive mode to protect previous results.
