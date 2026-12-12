@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync } from "node:fs";
+import { analyzeTelemetry, type TelemetryAnalysis } from "@genui-lab/domain";
 import { getAvailableAdapters, routeIntent, runExperiment } from "@genui-lab/experiment-core";
 import {
   CANONICAL_EXPERIMENT_ID,
@@ -10,6 +11,7 @@ import {
 import { ToolUiRepresentationSchema, type UiNode } from "@genui-lab/ui-contract";
 import { expect, it } from "vitest";
 import { record, recoverStream, replay } from "./replay";
+import { checkRepresentation } from "./semantics";
 
 const options = { fixture: TELEMETRY_DEMO_001, generatedAt: CANONICAL_GENERATED_AT };
 const task = {
@@ -23,17 +25,30 @@ it("checks canonical facts and replays every registered adapter across corrupt r
   for (const adapter of getAvailableAdapters()) {
     const run = await runExperiment({ ...task, renderMode: adapter.id }, options);
     expect(run.status, adapter.id).toBe("completed");
-    expect(run.domainResult?.anomalies).toMatchObject([
-      {
-        start: "2026-03-15T10:10:00.000Z",
-        end: "2026-03-15T10:20:00.000Z",
-        severity: "critical",
-        peakValue: 59.1,
-      },
-    ]);
-    const wire = JSON.stringify(run.representation?.payload);
-    expect(wire, adapter.id).toContain("59.1");
-    expect(wire, adapter.id).toContain("DEMO-001");
+    const analysis = run.domainResult;
+    if (!analysis) throw new Error(`Missing analysis for ${adapter.id}`);
+    expect(analysis).toMatchObject({
+      vehicleId: "DEMO-001",
+      status: "critical",
+      anomalies: [
+        {
+          start: "2026-03-15T10:10:00.000Z",
+          end: "2026-03-15T10:20:00.000Z",
+          severity: "critical",
+          peakValue: 59.1,
+        },
+      ],
+      metrics: [
+        { id: "metric:battery-temp-max", value: 59.1 },
+        { id: "metric:battery-temp-min", value: 31.2 },
+        { id: "metric:battery-temp-mean", value: 44.9 },
+        { id: "metric:ambient-temp-mean", value: 18.6 },
+        { id: "metric:soc-end", value: 66.4 },
+      ],
+      sources: [{ id: "source:telemetry-demo-001" }],
+    });
+    expect(analysis.title).toContain(analysis.vehicleId);
+    checkRepresentation(adapter.id, run.representation?.payload, analysis);
     rows.push(record(run));
     console.info(
       adapter.id,
@@ -60,6 +75,53 @@ it("checks canonical facts and replays every registered adapter across corrupt r
     expect(result.rejected).toEqual([]);
     expect(result.accepted.length).toBeGreaterThan(0);
   }
+});
+
+for (const adapter of getAvailableAdapters()) {
+  it(`rejects incorrect ${adapter.id} evidence even with a correct summary`, async () => {
+    const analysis = analyzeTelemetry(options.fixture, { generatedAt: options.generatedAt });
+    const changes: Record<string, Partial<TelemetryAnalysis>> = {
+      status: { status: "normal" },
+      severity: { anomalies: analysis.anomalies.map((a) => ({ ...a, severity: "warning" })) },
+      interval: { anomalies: analysis.anomalies.map((a) => ({ ...a, start: a.end })) },
+      missingMetric: {
+        metrics: analysis.metrics.filter((m) => m.id !== "metric:battery-temp-min"),
+      },
+      wrongPeak: {
+        metrics: analysis.metrics.map((m) =>
+          m.id === "metric:battery-temp-max" ? { ...m, value: 50 } : m,
+        ),
+      },
+    };
+    for (const [name, change] of Object.entries(changes)) {
+      const payload = await adapter.createRepresentation({ ...analysis, ...change });
+      expect(() => checkRepresentation(adapter.id, payload, analysis), name).toThrow();
+    }
+  });
+}
+
+it("rejects contradictory event data and recovers at a valid run with a different ID", async () => {
+  const run = await runExperiment(
+    { ...task, renderMode: "markdown" },
+    { ...options, createRunId: () => "recorded-run" },
+  );
+  const changes = [
+    ["RUN_STARTED", { renderMode: "a2ui" }],
+    ["DOMAIN_ANALYSIS_FINISHED", { status: "normal" }],
+    ["REPRESENTATION_STARTED", { mode: "a2ui" }],
+    ["REPRESENTATION_FINISHED", { byteLength: 0 }],
+  ] as const;
+  const corrupt = changes.map(([type, data]) => {
+    const events = run.events.map((event) =>
+      event.type === type ? { ...event, data: { ...event.data, ...data } } : event,
+    );
+    return record({ ...run, events });
+  });
+  const result = await recoverStream([...corrupt, record(run)]);
+  expect(result.rejected).toEqual(
+    corrupt.map((_, i) => ({ line: i + 1, reason: "Lifecycle drift" })),
+  );
+  expect(result.accepted).toHaveLength(1);
 });
 
 for (const strategy of ["rules", "classifier"] as const) {

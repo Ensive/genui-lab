@@ -6,13 +6,15 @@ The deterministic suite runs with `pnpm evals`. The inputs are synthetic, versio
 
 | Experiment | Observation | Scope |
 | --- | --- | --- |
-| Canonical analysis | 10:10–10:20 UTC, critical, 59.1 °C and the same vehicle in each payload | The fixture fixes the input and analysis timestamp |
+| Canonical analysis | DEMO-001, 10:10–10:20 UTC, critical severity, 59.1 °C peak, five metrics and the fixture source | Each mode must present the same evidence as the validated analysis |
 | Representation | Adapter duration and UTF-8 bytes printed per mode | Excludes network delivery, React layout and browser paint |
 | Catalog coverage | Restrict the allowed component kinds to 4, 7, 9 and 11 and report missing kinds | Structural coverage of one Tool UI tree. No inference about model quality |
 | Routing | Selected mode and mismatches against twelve labeled prompts for each strategy | Held out from training, small and intentionally simple. No population accuracy claim |
-| Reliability | Replay canonical runs, reject invalid JSON, a changed severity and an unknown version, then resume at the next record | Exercises recovery at recording boundaries |
+| Reliability | Reject malformed JSON, unknown versions, changed analysis and inconsistent lifecycle data, then resume at the next record | Exercises recovery at recording boundaries |
 | UI stability | Browser tests compare normalized results across modes, keyboard behavior and document width at 390 and 1280 px | Chromium checks do not establish compatibility with every browser |
 | Agent | Offline interrupt/resume, invalid approval types, and an opt-in real model text stream | Model latency and output vary. A successful stream does not certify the text |
+
+The suite checks the Markdown report lines, Tool UI nodes and chart, json-render elements, A2UI data model, OpenUI literal arguments and MCP App analysis. Each adapter also receives altered inputs with the original summary. Wrong status, anomaly severity, interval or peak and a missing metric must each fail the comparison.
 
 ### Reference observations
 
@@ -29,7 +31,9 @@ GENUI_REPLAY=/tmp/genui-run-1.ndjson pnpm evals
 
 Each UTF-8 line contains one JSON object. The fields are `version` (1), `fixture` (telemetry-demo-001), `request` (canonical task, experiment ID, mode and optional vehicle ID), `analysis` (validated domain result), `payload` (raw mode-specific value) and `events` (ordered lab events). Archive the Git SHA and lockfile alongside the recording. Keep inputs under 1,048,576 characters per line. Use local synthetic captures only.
 
-Replay reruns the current deterministic adapter and compares the recorded analysis, JSON payload and event order. IDs and timestamps for individual lab runs may vary. A nonmonotone event timeline fails validation. The reader reports bad lines and continues at the next line, then the command fails if the provided file had any rejected rows. It never mounts a recorded component, executes code from the file or calls a provider. Changes to the recording envelope require a new version. Live protocol streams and interaction patches are outside v1.
+Replay reruns the current deterministic adapter with the recorded run ID. It compares the analysis, JSON payload, event order, messages and event data, including the mode, analysis status and payload size. Event IDs and timestamps may vary. Elapsed offsets must never decrease.
+
+The reader reports bad lines and continues at the next line, then the command fails if the provided file had any rejected rows. It never mounts a recorded component, executes code from the file or calls a provider. Changes to the recording envelope require a new version. Live protocol streams and interaction patches are outside v1.
 
 ## Router experiment
 
