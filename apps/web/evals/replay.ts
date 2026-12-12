@@ -11,7 +11,7 @@ import {
   CANONICAL_TASK,
   TELEMETRY_DEMO_001,
 } from "@genui-lab/fixtures";
-import { ExperimentEventSchema } from "@genui-lab/observability";
+import { type ExperimentEvent, ExperimentEventSchema } from "@genui-lab/observability";
 
 // Persist the actual wire value, never evaluate it. Re-run only the local canonical task.
 export function record(run: ExperimentRun) {
@@ -27,6 +27,10 @@ export function record(run: ExperimentRun) {
   });
 }
 
+function lifecycle(events: ExperimentEvent[]) {
+  return events.map(({ type, message, data }) => ({ type, message, data }));
+}
+
 export async function replay(line: string) {
   if (line.length > 1024 * 1024) throw new Error("Replay too large");
   const saved = JSON.parse(line);
@@ -40,17 +44,16 @@ export async function replay(line: string) {
   )
     throw new Error("Unknown task");
   const expected = TelemetryAnalysisSchema.parse(saved.analysis);
-  const events = ExperimentEventSchema.array().parse(saved.events);
+  const events = ExperimentEventSchema.strict().array().parse(saved.events);
+  const runId = events[0]?.data?.runId;
+  if (typeof runId !== "string" || !runId) throw new Error("Lifecycle drift");
   const run = await runExperiment(request, {
     fixture: TELEMETRY_DEMO_001,
     generatedAt: CANONICAL_GENERATED_AT,
+    createRunId: () => runId,
   });
-  const names = events.map((e) => e.type);
   if (
-    !isDeepStrictEqual(
-      names,
-      run.events.map((e) => e.type),
-    ) ||
+    !isDeepStrictEqual(lifecycle(events), lifecycle(run.events)) ||
     events.some((e, i) => e.offsetMs < (events[i - 1]?.offsetMs ?? 0))
   )
     throw new Error("Lifecycle drift");
