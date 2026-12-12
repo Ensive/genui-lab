@@ -27,6 +27,8 @@ export interface RepresentationEnvelope<TRepresentation = unknown> {
   payload: TRepresentation;
   /** Compact JSON-serializable view for the inspector. */
   inspectable: unknown;
+  /** UTF-8 bytes of the text or compact JSON payload before compression. */
+  byteLength: number;
 }
 
 export interface ExperimentRun<TRepresentation = unknown> {

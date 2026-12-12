@@ -73,16 +73,23 @@ describe("runExperiment", () => {
     expect(run.metrics.ttftMs).toBeNull();
   });
 
-  it("rejects planned modes without inventing behavior", async () => {
-    const run = await runExperiment(
-      {
-        experimentId: "telemetry-001",
-        task: "Analyze vehicle telemetry for VIN DEMO-001",
-        renderMode: "a2ui",
-      },
-      { fixture, generatedAt: "2026-03-15T12:00:00.000Z" },
-    );
-    expect(run.status).toBe("error");
-    expect(run.error).toMatch(/not available/i);
-  });
+  it.each(["json-render", "a2ui", "openui", "mcp-app"] as const)(
+    "preserves the authoritative result and reports serialized bytes for %s",
+    async (renderMode) => {
+      const run = await runExperiment(
+        { experimentId: "telemetry-001", task: "Analyze DEMO-001", renderMode },
+        { fixture },
+      );
+      expect(run.status).toBe("completed");
+      expect(run.domainResult?.anomalies[0]?.peakValue).toBe(56);
+      const representation = run.representation;
+      expect(representation?.payload).toMatchObject({ kind: renderMode });
+      expect(representation?.inspectable).toEqual(representation?.payload);
+      const encoded = JSON.stringify(representation?.payload);
+      expect(encoded).toContain("10:10:00");
+      expect(encoded).toContain("10:20:00");
+      expect(encoded).toContain("source:telemetry-demo-001");
+      expect(representation?.byteLength).toEqual(new TextEncoder().encode(encoded).byteLength);
+    },
+  );
 });

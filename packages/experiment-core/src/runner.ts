@@ -1,6 +1,8 @@
 import { analyzeTelemetry, type TelemetryAnalysis, type TelemetryFixture } from "@genui-lab/domain";
 import { ExperimentRecorder } from "@genui-lab/observability";
+import { a2uiAdapter, jsonRenderAdapter, mcpAppAdapter, openUiAdapter } from "./declarative.js";
 import { markdownAdapter } from "./markdown.js";
+import type { RenderMode } from "./modes.js";
 import { toolUiAdapter } from "./tool-ui.js";
 import type {
   ExperimentRequest,
@@ -10,9 +12,13 @@ import type {
 } from "./types.js";
 import { ExperimentRequestSchema } from "./types.js";
 
-const adapters: Record<string, RepresentationAdapter> = {
-  [markdownAdapter.id]: markdownAdapter,
-  [toolUiAdapter.id]: toolUiAdapter,
+const adapters: Record<RenderMode, RepresentationAdapter> = {
+  markdown: markdownAdapter,
+  "tool-ui": toolUiAdapter,
+  "json-render": jsonRenderAdapter,
+  a2ui: a2uiAdapter,
+  openui: openUiAdapter,
+  "mcp-app": mcpAppAdapter,
 };
 
 export interface RunExperimentOptions {
@@ -56,12 +62,6 @@ export async function runExperiment(
 
   try {
     const adapter = adapters[request.renderMode];
-    if (!adapter) {
-      throw new Error(
-        `Render mode "${request.renderMode}" is not available yet. Choose markdown or tool-ui.`,
-      );
-    }
-
     recorder.record("DOMAIN_ANALYSIS_STARTED");
     const domainResult: TelemetryAnalysis = analyzeTelemetry(options.fixture, {
       generatedAt: options.generatedAt,
@@ -76,11 +76,15 @@ export async function runExperiment(
       mode: adapter.id,
       payload,
       inspectable: toInspectable(adapter.id, payload),
+      byteLength: new TextEncoder().encode(
+        typeof payload === "string" ? payload : JSON.stringify(payload),
+      ).byteLength,
     };
     recorder.record("REPRESENTATION_FINISHED", {
       data: {
         mode: adapter.id,
         payloadType: typeof payload,
+        byteLength: representation.byteLength,
       },
     });
 

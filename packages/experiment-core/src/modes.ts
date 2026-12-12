@@ -1,9 +1,9 @@
 import { z } from "zod";
+import { a2uiAdapter, jsonRenderAdapter, mcpAppAdapter, openUiAdapter } from "./declarative.js";
 
 export const RenderModeSchema = z.enum([
   "markdown",
   "tool-ui",
-  "generated-tree",
   "json-render",
   "a2ui",
   "openui",
@@ -32,34 +32,7 @@ export const RENDER_MODES: readonly RenderModeDescriptor[] = [
     description: "Fixed React components bound to the same normalized domain result.",
     status: "available",
   },
-  {
-    id: "generated-tree",
-    name: "Generated",
-    description: "Catalog-constrained generative component tree (planned).",
-    status: "planned",
-  },
-  {
-    id: "json-render",
-    name: "json-render",
-    description: "Declarative json-render representation (planned).",
-    status: "planned",
-  },
-  {
-    id: "a2ui",
-    name: "A2UI",
-    description: "A2UI declarative generated UI protocol (planned).",
-    status: "planned",
-  },
-  {
-    id: "openui",
-    name: "OpenUI",
-    description: "OpenUI compact streaming UI language (planned).",
-    status: "planned",
-  },
-  {
-    id: "mcp-app",
-    name: "MCP App",
-    description: "Sandboxed portable interactive application UI (planned).",
-    status: "planned",
-  },
+  ...[jsonRenderAdapter, a2uiAdapter, openUiAdapter, mcpAppAdapter].map(
+    ({ id, name, description }) => ({ id, name, description, status: "available" as const }),
+  ),
 ] as const;
