@@ -1,5 +1,7 @@
 # Founding prompt coverage audit
 
+> Historical M2 snapshot. See the [release scope and current evidence](../experiments/release.md) for subsequent changes.
+
 Audit date: 2026-12-06. Source: the founder's **Build GenUI Lab — foundation + first git commit** prompt, supplied again for this review. This is a requirements traceability record, not a verbatim transcript. It accounts for all 26 sections and all 26 definition-of-done bullets.
 
 Reviewed runtime source: `9a596eb15b16502ea1248d04450ec0a21afb171b`. The working tree additionally contains the preceding cold-start documentation changes and this audit. **No runtime fixes or future milestone implementations are included in this audit.** Spacecraft Ops is separately managed.

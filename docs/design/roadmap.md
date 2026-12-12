@@ -24,24 +24,16 @@ intent → intelligence/agent → tools + authoritative state → representation
 | --- | --- | --- | --- | --- |
 | M1 | Foundation | **Done** | [m1-foundation.md](./m1-foundation.md) | [#17](https://github.com/Ensive/genui-lab/issues/17) closed |
 | M2 | AG-UI fixture agent | **Done** | [m2-ag-ui.md](./m2-ag-ui.md) | [#3](https://github.com/Ensive/genui-lab/issues/3) closed |
-| M2.1 | Live AG-UI + OpenRouter | Open | [m2.1-live-agent.md](./m2.1-live-agent.md) | [#10](https://github.com/Ensive/genui-lab/issues/10) |
-| M3 | Declarative GenUI | Open | [m3-declarative-genui.md](./m3-declarative-genui.md) | [#11](https://github.com/Ensive/genui-lab/issues/11) |
-| M4 | assistant-ui | Open | [m4-assistant-ui.md](./m4-assistant-ui.md) | [#12](https://github.com/Ensive/genui-lab/issues/12) |
-| M5 | MCP App | Open | [m5-mcp-app.md](./m5-mcp-app.md) | [#13](https://github.com/Ensive/genui-lab/issues/13) |
-| M6 | Intelligent routing | Open | [m6-intelligent-routing.md](./m6-intelligent-routing.md) | [#14](https://github.com/Ensive/genui-lab/issues/14) |
-| M7 | Reliability / evals | Open | [m7-reliability-evals.md](./m7-reliability-evals.md) | [#15](https://github.com/Ensive/genui-lab/issues/15) |
+| M2.1 | Live AG-UI + loopback or OpenRouter | Implemented | [m2.1-live-agent.md](./m2.1-live-agent.md) | [#10](https://github.com/Ensive/genui-lab/issues/10) |
+| M3 | Declarative GenUI | Implemented | [m3-declarative-genui.md](./m3-declarative-genui.md) | [#11](https://github.com/Ensive/genui-lab/issues/11) |
+| M4 | assistant-ui | Implemented | [m4-assistant-ui.md](./m4-assistant-ui.md) | [#12](https://github.com/Ensive/genui-lab/issues/12) |
+| M5 | MCP App | Implemented | [m5-mcp-app.md](./m5-mcp-app.md) | [#13](https://github.com/Ensive/genui-lab/issues/13) |
+| M6 | Intelligent routing | Implemented | [m6-intelligent-routing.md](./m6-intelligent-routing.md) | [#14](https://github.com/Ensive/genui-lab/issues/14) |
+| M7 | Reliability / evals | Implemented | [m7-reliability-evals.md](./m7-reliability-evals.md) | [#15](https://github.com/Ensive/genui-lab/issues/15) |
 
-## Recommended order
+## Release and next experiment
 
-```text
-M2.1 (optional) ─┐
-                 ├─► M3 ─► M4 ─► M5 ─► M6 ─► M7
-M2 (done) ───────┘
-```
-
-- **M3** is the default next representation milestone (original “compare architectures” path).
-- **M2.1** is optional if you want a live agent demo before declarative GenUI.
-- **M6** needs multiple modes; **M7** needs modes + optional models.
+The [scope record](../experiments/release.md) distinguishes acceptance from the wider research agenda. [Run evaluations](../experiments/evaluation.md) before extending it. The next proposed study is deterministic, incremental updates with retained focus and selections. Define its fixture and success criteria before changing an adapter.
 
 ## Protocol placement (never conflate)
 

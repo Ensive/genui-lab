@@ -1,6 +1,6 @@
 # Design: M3 — Declarative GenUI
 
-**Status:** Planned.  
+**Implemented scope** is recorded in [the release notes](../experiments/release.md). The original design below includes longer-term research questions.
 **GitHub:** [#11](https://github.com/Ensive/genui-lab/issues/11)  
 **Depends on:** M1 representations + M2 protocol (for comparison context); does not require M2.1.
 

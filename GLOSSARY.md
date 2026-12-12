@@ -26,7 +26,7 @@ Host code that turns a representation into pixels/DOM (e.g. `MarkdownRenderer`, 
 
 ### Render mode
 
-One comparable path through the lab (`markdown`, `tool-ui`, planned: `generated-tree`, `json-render`, `a2ui`, `openui`, `mcp-app`).
+One comparable path through the lab (`markdown`, `tool-ui`, `json-render`, `a2ui`, `openui`, `mcp-app`).
 
 ### Inspector
 
@@ -38,7 +38,7 @@ Namespaced identity for metrics, alerts, charts, sources, and UI nodes (e.g. `me
 
 ### Controlled UI vocabulary / UI contract
 
-The bounded set of component kinds (`Stack`, `Grid`, `Metric`, `Alert`, `TimeSeriesChart`, …) from which catalog-constrained GenUI experiments may eventually generate UI. Owned by `packages/ui-contract`.
+The bounded set of component kinds (`Stack`, `Grid`, `Metric`, `Alert`, `TimeSeriesChart`, …) from which catalog-constrained GenUI experiments generate UI. Owned by `packages/ui-contract`.
 
 ### Fixture-first
 
@@ -85,6 +85,10 @@ An experiment-core observability event (`DOMAIN_ANALYSIS_*`, lab `RUN_STARTED` /
 
 **Avoid:** calling all of the above “GenUI frameworks” interchangeably.
 
+## Routing and hosts
+
+**Presentation intent** is local routing input that selects a mode while keeping the domain task fixed. **Local classifier** is a bounded multinomial naïve Bayes model. **Embed** means an alternate host for an existing representation. **Sandbox** means a separate frame with constrained capabilities and an explicit message boundary.
+
 ## Control spectrum (short)
 
 From more fixed to more free:
@@ -97,12 +101,14 @@ GenUI Lab primarily researches the **middle** of this spectrum.
 
 ## Metrics honesty
 
-| Metric | Meaning in M1 |
+| Metric | Measurement boundary |
 | --- | --- |
 | `domainAnalysisMs` | Time between domain analysis started/finished events |
 | `representationMs` | Time between representation started/finished events |
 | `totalRunMs` | Honest runner elapsed time through `RUN_COMPLETED` |
-| `ttftMs` / `ttfcMs` / `ttiMs` / `ttcMs` / tokens / cost | **Placeholders (`null`)** until real instrumentation exists |
+| `ttftMs` | Server request to first nonempty generated text delta in live mode |
+| tokens / cost | Only when supplied by the provider |
+| `ttfcMs` / `ttiMs` / `ttcMs` | Unmeasured, remain null |
 
 **Avoid:** inventing or approximating LLM metrics.
 

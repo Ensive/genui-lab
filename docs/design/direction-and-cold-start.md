@@ -1,5 +1,7 @@
 # Direction and cold-start review
 
+> Historical M2 snapshot. See the [release scope and current evidence](../experiments/release.md) for subsequent changes.
+
 Reviewed 2026-12-06 against `9a596eb15b16502ea1248d04450ec0a21afb171b`, the current local checkout and latest repository commit returned by GitHub. Spacecraft Ops now has its own repository and Codex session. Its delivery backlog and readiness claims do not govern GenUI Lab.
 
 **Assessment:** enough documentation to understand and resume the lab without this conversation; additional experiment decisions and baseline repairs are needed before unattended M3 implementation. The direction below is a recommendation. Existing GitHub issues retain their published scope until deliberately revised.

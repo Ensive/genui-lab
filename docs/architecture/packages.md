@@ -57,7 +57,7 @@ fixture samples → analyzeTelemetry → representation adapters → renderers/i
 
 ### `packages/experiment-core`
 
-- `RenderMode`, `RENDER_MODES` (available vs planned)
+- `RenderMode`, `RENDER_MODES` (six available modes)
 - `ExperimentRequest` / `ExperimentRun`
 - `RepresentationAdapter` + Markdown / Tool UI adapters
 - `runExperiment` lifecycle orchestration
@@ -94,3 +94,7 @@ fixture samples → analyzeTelemetry → representation adapters → renderers/i
 | AG-UI event streams / interrupt–resume | `packages/ag-ui-adapter` |
 | Stable IDs | `packages/domain` (analysis entities) + `packages/ui-contract` (UI nodes) |
 | App wiring / e2e | `apps/web` |
+
+## Release boundaries
+
+The experiment core owns local presentation routing. Framework runtime imports live in web renderers. The web server owns static asset delivery, inference credentials and the fixed-task AG-UI endpoint. The sandbox receives only the packaged view and its tool data. Deployment lives in `ops/`. See [operations](../operations.md).

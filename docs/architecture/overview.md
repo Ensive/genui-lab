@@ -50,9 +50,9 @@ Not every experiment uses every layer.
 | Layer | Role in GenUI Lab | Notes |
 | --- | --- | --- |
 | Domain / authoritative state | Deterministic telemetry analysis | Source of truth; never the generated UI |
-| Intelligence / agent runtime | Fixture `AbstractAgent` in M2; live models later (M2.1+) | Not a render mode |
+| Intelligence / agent runtime | Fixture `AbstractAgent` or optional live SSE endpoint | Not a render mode |
 | Agent ↔ application protocol | AG-UI 1.0 event/state sync via `@genui-lab/ag-ui-adapter` | Distinct from lab lifecycle events and UI representations |
-| UI representation | Markdown, tool UI tree, later A2UI / json-render / OpenUI | Architecture-specific payloads |
+| UI representation | Markdown, tool UI tree, A2UI / json-render / OpenUI / MCP App | Architecture-specific payloads |
 | Renderer + component catalog | React shell + controlled vocabulary | Stable component IDs |
 | Product UI | Experiment shell + inspector | Developer-tool surface |
 
@@ -86,20 +86,9 @@ different renderer
 inspector
 ```
 
-Working modes today:
+The two M1 baselines are Markdown and Tool UI. The release adds json-render (the generated tree), A2UI, OpenUI and MCP App. See [the adapter matrix](representations.md).
 
-1. Markdown
-2. Tool-bound React UI
-
-Planned modes (visible, explicitly incomplete):
-
-3. Generative component tree
-4. json-render
-5. A2UI
-6. OpenUI
-7. MCP App
-
-## Protocol placement (future)
+## Protocol placement
 
 These technologies are not interchangeable:
 
@@ -133,7 +122,7 @@ Honest metrics in M1:
 - `representationMs`
 - `totalRunMs`
 
-Host UI may also record best-effort render paint timing. LLM metrics (TTFT, tokens, cost) remain explicit null placeholders until model integration exists.
+The host measures React commit separately. Live requests measure time to first text and show provider-supplied usage when available. See [measurement boundaries](observability.md).
 
 ## Further reading
 

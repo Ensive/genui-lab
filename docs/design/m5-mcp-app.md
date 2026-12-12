@@ -1,6 +1,6 @@
 # Design: M5 — MCP App
 
-**Status:** Planned.  
+**Implemented scope** is recorded in [the release notes](../experiments/release.md). The original design below includes longer-term research questions.
 **GitHub:** [#13](https://github.com/Ensive/genui-lab/issues/13)  
 **Depends on:** M1 domain + UI; useful after M3 for “catalog vs sandbox” contrast.
 

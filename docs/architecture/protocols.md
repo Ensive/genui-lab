@@ -4,7 +4,7 @@ These systems are **not interchangeable**. GenUI Lab exists partly to demonstrat
 
 | Technology | Architectural layer | Research role |
 | --- | --- | --- |
-| **AG-UI** | Agent ↔ application event/state protocol | M2: lifecycle, snapshots/deltas, tools, HITL — **not** a render mode |
+| **AG-UI** | Agent ↔ application event/state protocol | Fixture lifecycle, snapshots/deltas, tools, HITL and optional live text SSE — **not** a render mode |
 | **A2UI** | Declarative generated UI representation | M3: same task through A2UI |
 | **json-render** | Declarative UI library/spec/renderer ecosystem | M3: same task through json-render |
 | **OpenUI Lang** | Compact streaming UI language | M3: same task through OpenUI |
@@ -33,3 +33,7 @@ Primary research focus: the **middle** of this spectrum.
 ## Roadmap pointer
 
 Public milestone list: [README.md](../../README.md#roadmap). Design intent for shipped M1: [m1-foundation.md](../design/m1-foundation.md).
+
+## Release profiles
+
+[Release scope](../experiments/release.md) distinguishes the A2UI subset, complete OpenUI documents, json-render catalog, assistant-ui embed and bundled MCP App from general-purpose clients. Only model commentary streams from the server.

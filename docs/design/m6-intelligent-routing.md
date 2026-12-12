@@ -1,6 +1,6 @@
 # Design: M6 — Intelligent representation routing
 
-**Status:** Planned.  
+**Implemented scope** is recorded in [the release notes](../experiments/release.md). The original design below includes longer-term research questions.
 **GitHub:** [#14](https://github.com/Ensive/genui-lab/issues/14)  
 **Depends on:** Multiple working representation modes (M1 + M3 at minimum).
 

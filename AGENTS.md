@@ -8,7 +8,7 @@ Experimental research lab for generative, agentic, and intelligent user interfac
 
 ```text
 deterministic domain analysis → representation adapter → renderer → inspector
-                         ↘ AG-UI protocol (fixture now; live agent in M2.1)
+                         ↘ AG-UI protocol (fixture or optional live service)
 ```
 
 Same task, multiple architectures — so control, latency, state behavior, safety, observability, and UX can be compared empirically.
@@ -22,7 +22,7 @@ You do **not** need the founding chat prompt. Read in order:
 3. [`docs/adr/`](docs/adr/) (0001–0003)  
 4. [`docs/design/roadmap.md`](docs/design/roadmap.md)  
 5. [`docs/design/direction-and-cold-start.md`](docs/design/direction-and-cold-start.md) — independent project direction, baseline concerns, and portable workflow
-6. The open GitHub issue + design doc for the milestone you will implement
+6. The release scope, then the current issue and relevant design doc
 
 Then: resolve the slice's open decisions → record its specification and acceptance → break down work → implement and validate. Local slash-command skills are optional shortcuts; the linked cold-start procedure works without them.
 
@@ -30,39 +30,11 @@ Then: resolve the slice's open decisions → record its specification and accept
 
 ## Current state
 
-| Item | Status |
-| --- | --- |
-| Milestone | **M2 — AG-UI fixture agent** complete on `main` |
-| Working modes | Markdown, Tool-bound React UI |
-| Agent protocol | Simulated AG-UI 1.0 fixture agent (interrupt → resume); not a render mode |
-| Planned modes (UI stubs) | Generated tree, json-render, A2UI, OpenUI, MCP App |
-| Offline / API key | Core + fixture agent offline — **no API key** |
-| Env template | [`.env.example`](.env.example) for M2.1+ |
-| Repo | [Ensive/genui-lab](https://github.com/Ensive/genui-lab) |
+Telemetry 001 has six working modes. Markdown and Tool UI are the baselines. json-render owns the generated tree experiment. A2UI and OpenUI retain separate adapters. MCP App runs in a sandbox. assistant-ui is an optional Tool UI embed. AG-UI streams independently via a fixture or a server with optional inference.
 
-## Roadmap issues (implement these)
+Read the [release scope](docs/experiments/release.md), [evaluation guide](docs/experiments/evaluation.md) and [operating guide](docs/operations.md). The [founding audit](docs/design/founding-prompt-audit.md) and direction review are historical. The [roadmap](docs/design/roadmap.md) links designs and issue acceptance. Check GitHub for new work before selecting a slice. A proposed follow-up is a deterministic interaction patch comparison, subject to a new issue.
 
-| Milestone | Issue | Design |
-| --- | --- | --- |
-| M2.1 Live agent (optional) | [#10](https://github.com/Ensive/genui-lab/issues/10) | [m2.1-live-agent.md](docs/design/m2.1-live-agent.md) |
-| M3 Declarative GenUI | [#11](https://github.com/Ensive/genui-lab/issues/11) | [m3-declarative-genui.md](docs/design/m3-declarative-genui.md) |
-| M4 assistant-ui | [#12](https://github.com/Ensive/genui-lab/issues/12) | [m4-assistant-ui.md](docs/design/m4-assistant-ui.md) |
-| M5 MCP App | [#13](https://github.com/Ensive/genui-lab/issues/13) | [m5-mcp-app.md](docs/design/m5-mcp-app.md) |
-| M6 Intelligent routing | [#14](https://github.com/Ensive/genui-lab/issues/14) | [m6-intelligent-routing.md](docs/design/m6-intelligent-routing.md) |
-| M7 Reliability / evals | [#15](https://github.com/Ensive/genui-lab/issues/15) | [m7-reliability-evals.md](docs/design/m7-reliability-evals.md) |
-
-Done: M1 ([#17](https://github.com/Ensive/genui-lab/issues/17)) · M2 ([#3](https://github.com/Ensive/genui-lab/issues/3)). Human: [#9](https://github.com/Ensive/genui-lab/issues/9) (repo home decision).
-
-## Next milestone (default)
-
-**M3 — Declarative GenUI** ([#11](https://github.com/Ensive/genui-lab/issues/11)) unless the user asks for **M2.1** first.
-
-Before implementation, read the [baseline concerns and proposed smaller experiment slices](docs/design/direction-and-cold-start.md). M3 is the next representation milestone, not a claim that its remaining design choices or current baseline defects are resolved.
-
-When checking original scope, choosing hardening work, or closing a milestone, consult the [founding prompt audit](docs/design/founding-prompt-audit.md): all 26 sections, definition-of-done evidence, and explicit follow-up IDs. A documented topic is not automatically implemented or covered by issue acceptance.
-
-- Do **not** conflate AG-UI with A2UI / json-render / OpenUI (ADR-0001 / ADR-0003)
-- Keep Telemetry 001 as the canonical task
+Use Node 22.x (22.23+) and pnpm 12.14.0. Run `pnpm install --frozen-lockfile`, `pnpm check`, `pnpm evals`, `pnpm test:e2e` and `pnpm release`. Install Chromium with `pnpm --filter @genui-lab/web exec playwright install chromium`. The no-key path uses `pnpm dev` or `node apps/web/dist/server.mjs` after release build. For opt-in inference copy [.env.example](.env.example) to .env.local, set both local model fields or the server-only OpenRouter settings, and run `node --env-file=.env.local apps/web/dist/server.mjs`. Set `GENUI_BASE_URL=http://127.0.0.1:8080 GENUI_LIVE=1` for the live Playwright test. Keep secrets out of public assets and commits.
 
 ## Before you change code
 
@@ -90,7 +62,7 @@ When checking original scope, choosing hardening work, or closing a milestone, c
 - No fake universal AST (ADR-0001).  
 - Fixture-first before models (ADR-0002); core works without API keys.  
 - Do not invent TTFT / tokens / cost.  
-- Planned modes stay stubs until their milestone.  
+- Each selectable mode must work end to end.
 - Synthetic data only.  
 
 ## Validation

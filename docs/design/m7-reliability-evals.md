@@ -1,6 +1,6 @@
 # Design: M7 — Reliability / evals
 
-**Status:** Planned.  
+**Implemented scope** is recorded in [the release notes](../experiments/release.md). The original design below includes longer-term research questions.
 **GitHub:** [#15](https://github.com/Ensive/genui-lab/issues/15)  
 **Depends on:** Multiple modes + optional model paths (M2.1 / M3 / M6).
 

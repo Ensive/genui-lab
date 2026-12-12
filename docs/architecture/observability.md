@@ -1,4 +1,4 @@
-# Observability model (M1 + M2)
+# Observability model
 
 ## Purpose
 
@@ -53,39 +53,8 @@ RUN_FINISHED (outcome.type = "success")
 
 Both lab and protocol streams may contain `RUN_STARTED` — inspector labels keep them distinct.
 
-## Host paint timing (out-of-band)
+## Host, agent and comparison metrics
 
-`apps/web` may measure best-effort time around React commit/paint of the result panel and show it in the Timing tab as separate host UI state.
+The runner uses elapsed milliseconds for analysis, representation construction and total run time. Adapter completion ends the runner measurement. Routing is a separate elapsed interval. The browser starts a new timer before publishing a result to React and reads it in a layout effect once the selected host subtree commits. This includes lazy loading. Browser paint, inner application readiness, chart layout, first meaningful content and task completion are separate. Unmeasured values remain null.
 
-That measurement is **not** a lifecycle event on the run today.
-
-## Honest metrics (M1/M2)
-
-| Field | Source |
-| --- | --- |
-| `domainAnalysisMs` | Finished − started domain events |
-| `representationMs` | Finished − started representation events |
-| `totalRunMs` | Offset at `RUN_COMPLETED` (or elapsed if missing) |
-
-## Placeholders (must stay null until real)
-
-```text
-ttftMs      time to first token (LLM)
-ttfcMs      time to first component (streaming UI)
-ttiMs       time to interactive
-ttcMs       time to complete / task success
-inputTokens
-outputTokens
-costUsd
-```
-
-Inventing these values pollutes future evals. The Timing tab should show these as explicit `null` placeholders.
-
-## Inspector expectations
-
-| Tab | Shows |
-| --- | --- |
-| **Lab lifecycle** | Chronological `run.events` with `+X.Xms` offsets (runner-emitted only) |
-| **Protocol** | Raw AG-UI events from the fixture (or later live) agent |
-| **Shared state** | Latest AG-UI `agent.state` (compact; not full `TelemetryAnalysis`) |
-| **Timing** | Derived runner metrics; optional host paint delta; null LLM placeholders |
+The server measures time to first nonempty model text from the start of the provider request. Token counts and USD cost require actual provider data. Fixture runs leave model measurements null. The Protocol and Shared state panels track agent activity. The lab lifecycle is recorded independently. The [evaluation guide](../experiments/evaluation.md) describes replay scope and mode comparisons.

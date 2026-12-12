@@ -34,3 +34,7 @@ Anomaly: roughly **54–59 °C** for several minutes starting at `2026-03-15T10:
 - one critical temperature anomaly
 - chart highlighting the anomaly interval (tool UI)
 - inspector showing domain result, representation, events, timing
+
+## Release comparison
+
+Run all six modes with this input. Compare Domain result before interpreting differences in payload, duration or agent commentary. See [scope](release.md) and [evaluation](evaluation.md).

@@ -2,159 +2,109 @@
 
 **An instrumented laboratory for generative, agentic, and intelligent user interfaces.**
 
-GenUI Lab compares multiple ways an AI system can present the same task: prose, fixed tool UI, catalog-constrained generated UI, declarative UI protocols, sandboxed applications, and eventually intelligently selected representations.
+[Open the lab](https://genui.ensive.dev) · [Run the evaluations](docs/experiments/evaluation.md) · [Architecture](docs/architecture/overview.md) · [Operations](docs/operations.md)
 
 > GenUI Lab does not ask which framework is “best.” It asks which architectural boundary and UI-generation strategy works best for a given interaction.
 
-> The same task is executed through multiple UI architectures so control, latency, state behavior, safety, observability, and UX can be compared empirically.
+The same task is executed through multiple UI architectures so control, latency, state behavior, safety, observability, and UX can be compared empirically.
 
-> **Status:** experimental research project. Public APIs will evolve. Not a production chatbot framework.
-
-**Returning to the project?** Start with the [direction and cold-start review](docs/design/direction-and-cold-start.md). Spacecraft Ops is now managed separately; this repository continues to study UI architectures through comparable experiments.
-
-Original scope and evidence: [founding prompt coverage audit](docs/design/founding-prompt-audit.md), including implemented capabilities, future issue coverage, and remaining gaps.
-
-## Why this exists
-
-Most AI product demos collapse to:
-
-```text
-user → chat → LLM → Markdown
-```
-
-Useful — and incomplete. GenUI Lab makes architecture differences **observable, measurable, and testable** across a wider path:
-
-```text
-intent
-  → intelligence / agent
-  → tools + authoritative state
-  → representation
-  → renderer
-  → interaction
-  → updated state
-```
-
-## Architecture (concise)
-
-```text
-packages/domain          authoritative telemetry analysis
-packages/fixtures        deterministic synthetic data
-packages/ui-contract     controlled UI vocabulary + stable IDs
-packages/experiment-core run lifecycle + representation adapters
-packages/observability   events + honest timing metrics
-packages/ag-ui-adapter   fixture agent protocol and shared state
-apps/web                 React shell, renderers, inspector
-```
-
-```text
-fixture → TelemetryAnalysis → RepresentationAdapter → Renderer → Inspector
-```
-
-Framework-specific systems (AG-UI, A2UI, json-render, OpenUI, assistant-ui, MCP Apps) enter through **adapters**, not a fake universal AST. See [docs/architecture/overview.md](docs/architecture/overview.md).
-
-## What works today (M1 + M2)
-
-- Deterministic synthetic automotive telemetry (`DEMO-001`)
-- Normalized domain analysis with Zod validation
-- **Markdown** representation (no LLM)
-- **Tool-bound React UI** with metrics, alerts, time-series chart, sources
-- **AG-UI 1.0 fixture agent** (`@genui-lab/ag-ui-adapter`): lifecycle, tool calls, shared state, interrupt → resume (simulated; not a live model)
-- Inspector: run metadata, domain JSON, representation, **Protocol**, **Shared state**, **Lab lifecycle**, timing
-- Offline after `pnpm install` — **no API key required**
-
-## Planned rendering modes
-
-| Mode | Status |
-| --- | --- |
-| Markdown | Available |
-| Tool UI | Available |
-| Generative component tree | Planned |
-| json-render | Planned |
-| A2UI | Planned |
-| OpenUI | Planned |
-| MCP App | Planned |
-
-## Quick start
-
-Requirements: **Node.js 22+**, **pnpm 12**.
-
-```bash
-pnpm install
-pnpm dev
-```
-
-Open the printed local URL (default `http://localhost:5173`).
-
-Core Telemetry 001 + fixture AG-UI work **offline** (no API key). For future live-agent work (M2.1), copy [`.env.example`](.env.example) to `.env.local`.
-
-```bash
-pnpm check          # lint + typecheck + unit tests + build
-pnpm test           # unit tests
-pnpm test:e2e       # Playwright (install browsers on first run)
-pnpm lint
-pnpm typecheck
-pnpm build
-```
-
-## Repository structure
-
-```text
-genui-lab/
-├── AGENTS.md                 agent handoff notes
-├── GLOSSARY.md               controlled vocabulary
-├── apps/web/
-├── packages/
-│   ├── domain/
-│   ├── ui-contract/
-│   ├── experiment-core/
-│   ├── fixtures/
-│   ├── ag-ui-adapter/
-│   └── observability/
-├── docs/
-│   ├── architecture/         layers, adapters, protocols, …
-│   ├── design/               milestone design captures
-│   ├── adr/
-│   ├── agents/               issue/triage skill adapters
-│   └── experiments/
-├── .github/workflows/
-├── package.json
-├── pnpm-workspace.yaml
-└── README.md
-```
-
-## Engineering principles
-
-1. Authoritative domain state is deterministic.
-2. Generated UI is a representation of state, not the source of truth.
-3. Component schemas form a controlled UI vocabulary.
-4. Stable component identities matter (`metric:battery-temp-max`, not array indexes).
-5. Generated UI should be patchable rather than constantly regenerated.
-6. Every representation should eventually be inspectable.
-7. Every experiment should eventually be measurable.
-8. Provider/framework-specific code lives behind adapters.
-9. The core must work without an LLM or API key.
-10. Synthetic data only — never employer/customer/proprietary data.
+Experimental research project. APIs will evolve. [Ensive/genui-lab](https://github.com/Ensive/genui-lab) is the canonical public repository.
 
 ## First experiment
 
-**Telemetry 001** — analyze vehicle telemetry for VIN `DEMO-001` and show when battery temperature left the normal band (28–42 °C). Fixture includes an obvious ~54–59 °C anomaly window.
+**When did battery temperature deviate from normal for DEMO-001?** Run [Telemetry 001](docs/experiments/telemetry-001.md). The synthetic input has a critical interval from 10:10 to 10:20 UTC and a peak of 59.1 °C.
 
-Details: [docs/experiments/telemetry-001.md](docs/experiments/telemetry-001.md)
+1. Run **Markdown**. Inspect the Domain result and Representation tabs.
+2. Switch to **Tool UI** and run again. Compare the shaded interval with the text. Reject the suggested classification and inspect Shared state. The measured severity remains critical.
+3. Enable **Embed assistant-ui** for the same tool result in a thread. Try the **MCP App** and filter to anomaly intervals.
+4. Switch Routing to **Rules** or **Local classifier**. Try “plot battery vs ambient readings” and “brief summary”. Inspect the choice and its rationale in Run.
+5. Where configured, switch AG-UI source to **Live agent** to watch real model text events in Protocol. Generated text can be inaccurate. Compare each claim with the measured result.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  A[Synthetic fixture] --> B[Deterministic analysis]
+  B --> C[Representation adapter]
+  R[Manual, rules or classifier] --> C
+  C --> D[Renderer]
+  D --> I[Inspector]
+  B --> I
+  C --> I
+  B --> F[Fixture agent and review]
+  L[Server with fixed task and model] --> P[AG-UI events]
+  F --> P
+  P --> I
+```
+
+| Mode | What to inspect |
+| --- | --- |
+| Markdown | Deterministic prose, metrics, anomaly and sources |
+| Tool UI | Controlled native components and a two-series chart, with optional assistant-ui host |
+| json-render | A generated catalog tree and its element keys |
+| A2UI | A bounded declarative message sequence |
+| OpenUI | A compact language document interpreted by its renderer |
+| MCP App | A packaged explorer in a sandboxed frame with a constrained host bridge |
+
+The generated tree experiment uses json-render. Each adapter keeps its own payload shape. AG-UI carries lifecycle, state and interaction events independently of the view. Fixture generation, analysis, routing and all six representations work without an inference service. Stable semantic identities let the inspector correlate evidence. Unknown measurements stay unavailable. Use synthetic data only.
+
+## Quick start
+
+Use Node 22.23+ on the 22.x line and pnpm 12.14.0. From a clean checkout run the following.
+
+```bash
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Open the local URL printed by Vite. Choose Fixture agent. After dependencies are installed this path works offline. Install Chromium separately while online for browser tests.
+
+```bash
+pnpm --filter @genui-lab/web exec playwright install chromium
+pnpm check
+pnpm evals
+pnpm test:e2e
+```
+
+| Root command | Scope |
+| --- | --- |
+| `pnpm lint` | Biome format and lint checks |
+| `pnpm typecheck` | Strict TypeScript across the workspace |
+| `pnpm test` | Source unit and server integration tests |
+| `pnpm build` | Packages and browser bundle |
+| `pnpm check` | Lint, typecheck, tests and build |
+| `pnpm evals` | Semantic checks, routing, catalog coverage, replay and malformed input |
+| `pnpm test:e2e` | Playwright and axe, using Vite or `GENUI_BASE_URL` |
+| `pnpm release` | Browser and Node service in `apps/web/dist` |
+
+### Optional live model
+
+The production service runs a small loopback model. For local inference, start an OpenAI-compatible server on the same machine and set both `LOCAL_MODEL_URL` and `LOCAL_MODEL_NAME` as shown in [the template](.env.example). Alternatively set `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` on the server and configure a spending cap. Never use a Vite-prefixed key. Keep the file local.
+
+```bash
+cp -n .env.example .env.local
+# Edit .env.local before starting the server.
+pnpm release
+node --env-file=.env.local apps/web/dist/server.mjs
+```
+
+Visit http://127.0.0.1:8080. With no provider configured, the fixture path works and Live is disabled. Start without any env file using `node apps/web/dist/server.mjs`. Serve this directory **only through the bundled server** which limits public asset access. For an explicit model check run `GENUI_BASE_URL=http://127.0.0.1:8080 GENUI_LIVE=1 pnpm test:e2e` in another terminal. Live mode sends only the fixed synthetic task. It has no authority to alter measurements or execute tools.
+
+## Repository structure
+
+| Path | Responsibility |
+| --- | --- |
+| `apps/web` | React shell, renderers, inspector, sandbox, Node server, browser tests and evals |
+| `packages/domain`, `packages/fixtures` | Analysis and reproducible inputs |
+| `packages/ui-contract` | Controlled component schemas |
+| `packages/experiment-core` | Representation adapters, routing and runner |
+| `packages/observability`, `packages/ag-ui-adapter` | Separate lab and agent event contracts |
+| `ops`, `.github/workflows` | Host provisioning, release, rollback and CI |
+| `docs` | Architecture, decisions, design history and experiments |
 
 ## Roadmap
 
-| Milestone | Focus |
-| --- | --- |
-| **M1 — Foundation** | Fixtures, domain, Markdown, tool UI, inspector, events, tests — **done** — [#17](https://github.com/Ensive/genui-lab/issues/17) · [design](docs/design/m1-foundation.md) |
-| **M2 — AG-UI** | Fixture `AbstractAgent`, protocol inspector, shared state, interrupt/resume — **done** |
-| **M2.1 — Live agent** | HttpAgent + OpenRouter (optional) — [#10](https://github.com/Ensive/genui-lab/issues/10) · [design](docs/design/m2.1-live-agent.md) |
-| **M3 — Declarative GenUI** | json-render, A2UI, OpenUI on the same task — [#11](https://github.com/Ensive/genui-lab/issues/11) · [design](docs/design/m3-declarative-genui.md) |
-| **M4 — assistant-ui** | Compare shell vs Spec Mode / AG-UI runtime — [#12](https://github.com/Ensive/genui-lab/issues/12) · [design](docs/design/m4-assistant-ui.md) |
-| **M5 — MCP App** | Sandboxed telemetry explorer vs catalog UI — [#13](https://github.com/Ensive/genui-lab/issues/13) · [design](docs/design/m5-mcp-app.md) |
-| **M6 — Intelligent routing** | Rules / semantic / bounded / LLM selection — [#14](https://github.com/Ensive/genui-lab/issues/14) · [design](docs/design/m6-intelligent-routing.md) |
-| **M7 — Reliability/evals** | Schema validity, stability, injection, replay, a11y — [#15](https://github.com/Ensive/genui-lab/issues/15) · [design](docs/design/m7-reliability-evals.md) |
-
-Full agent handoff index: [docs/design/roadmap.md](docs/design/roadmap.md) · start at [AGENTS.md](AGENTS.md).
+The [milestone track](docs/design/roadmap.md) spans the deterministic foundation, AG-UI, declarative rendering, assistant-ui, MCP Apps, routing and reliability. Read the [release scope and limits](docs/experiments/release.md) alongside the [original audit](docs/design/founding-prompt-audit.md). The next useful comparison is a reproducible update that preserves focus and local state across two renderers. See [AGENTS.md](AGENTS.md) for a cold start.
 
 ## License
 

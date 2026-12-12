@@ -1,6 +1,6 @@
 # Design: M4 — assistant-ui
 
-**Status:** Planned.  
+**Implemented scope** is recorded in [the release notes](../experiments/release.md). The original design below includes longer-term research questions.
 **GitHub:** [#12](https://github.com/Ensive/genui-lab/issues/12)  
 **Depends on:** M1 tool UI + M2 AG-UI surfaces; ideally M3 for “generated trees” comparison.
 
