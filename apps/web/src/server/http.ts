@@ -116,39 +116,55 @@ async function streamAgent(
     res.write(`data: ${JSON.stringify(validated)}\n\n`);
   }
   const messageId = `summary-${ids.runId}`;
+  let ttftMs: number | null = null;
+  let inputTokens: number | null = null;
+  let outputTokens: number | null = null;
+  let cost: number | null = null;
+  const measurements = () => ({ ttftMs, inputTokens, outputTokens, cost });
+  const usage = () => [
+    {
+      provider: provider.key ? "openrouter" : "local",
+      model: provider.model,
+      inputTokens: inputTokens ?? undefined,
+      outputTokens: outputTokens ?? undefined,
+    },
+  ];
   try {
     send({ type: EventType.RUN_STARTED, ...ids, protocolVersion: "1.0" });
     send({ type: EventType.STATE_SNAPSHOT, snapshot: sharedStateFromAnalysis(analysis) });
     send({ type: EventType.TEXT_MESSAGE_START, messageId, role: "assistant" });
     const started = performance.now();
-    let ttftMs: number | null = null;
     for await (const frame of summarize(provider, control.signal)) {
-      if (typeof frame === "string") {
-        ttftMs ??= performance.now() - started;
-        send({ type: EventType.TEXT_MESSAGE_CONTENT, messageId, delta: frame });
-      } else {
-        send({ type: EventType.TEXT_MESSAGE_END, messageId });
-        send({
-          type: EventType.RUN_FINISHED,
-          ...ids,
-          outcome: { type: "success" },
-          usage: [
-            {
-              provider: provider.key ? "openrouter" : "local",
-              model: provider.model,
-              inputTokens: frame.inputTokens ?? undefined,
-              outputTokens: frame.outputTokens ?? undefined,
-            },
-          ],
-          result: { ...frame, ttftMs },
-        });
+      if (typeof frame !== "string") {
+        inputTokens = frame.inputTokens ?? inputTokens;
+        outputTokens = frame.outputTokens ?? outputTokens;
+        cost = frame.cost ?? cost;
+        continue;
       }
+      const first = ttftMs === null;
+      ttftMs ??= performance.now() - started;
+      send({
+        type: EventType.TEXT_MESSAGE_CONTENT,
+        messageId,
+        delta: frame,
+        metadata: first ? { "genui-lab": measurements() } : undefined,
+      });
     }
+    send({ type: EventType.TEXT_MESSAGE_END, messageId });
+    send({
+      type: EventType.RUN_FINISHED,
+      ...ids,
+      outcome: { type: "success" },
+      usage: usage(),
+      result: measurements(),
+    });
   } catch {
     if (!res.destroyed)
       send({
         type: EventType.RUN_ERROR,
         message: "Live summary unavailable or incomplete. Retry or switch to fixture.",
+        usage: usage(),
+        metadata: { "genui-lab": measurements() },
       });
   } finally {
     clearTimeout(timeout);

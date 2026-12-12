@@ -112,16 +112,18 @@ export function useTelemetryAgent() {
               setText((previous) => previous + parsed.delta);
             if (parsed.type === EventType.STATE_SNAPSHOT)
               setSharedState(TelemetrySharedStateSchema.parse(parsed.snapshot));
-            if (parsed.type === EventType.RUN_FINISHED) {
-              completed = true;
-              if (parsed.result) {
-                setUsage({
-                  ttftMs: value(parsed.result.ttftMs),
-                  inputTokens: value(parsed.result.inputTokens),
-                  outputTokens: value(parsed.result.outputTokens),
-                  cost: value(parsed.result.cost),
-                });
-              }
+            if (parsed.type === EventType.RUN_FINISHED) completed = true;
+            const measurements =
+              parsed.type === EventType.RUN_FINISHED
+                ? parsed.result
+                : parsed.metadata?.["genui-lab"];
+            if (agent instanceof HttpAgent && measurements) {
+              setUsage({
+                ttftMs: value(measurements.ttftMs),
+                inputTokens: value(measurements.inputTokens),
+                outputTokens: value(measurements.outputTokens),
+                cost: value(measurements.cost),
+              });
             }
           },
         },
