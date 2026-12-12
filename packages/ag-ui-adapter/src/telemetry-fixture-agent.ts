@@ -2,6 +2,7 @@ import { AbstractAgent, type AgentConfig } from "@ag-ui/client";
 import { type AgentCapabilities, type BaseEvent, EventType, type ResumeEntry } from "@ag-ui/core";
 import { analyzeTelemetry, type TelemetryAnalysis, type TelemetryFixture } from "@genui-lab/domain";
 import { of } from "rxjs";
+import { z } from "zod";
 import {
   CLASSIFY_ANOMALY_TOOL,
   INTERRUPT_ID_CLASSIFY,
@@ -17,6 +18,14 @@ export interface TelemetryFixtureAgentConfig extends AgentConfig {
   /** Injected analysis for tests; defaults to analyzeTelemetry(fixture). */
   analysis?: TelemetryAnalysis;
 }
+
+const ClassificationResponse = z.tuple([
+  z.object({
+    interruptId: z.literal(INTERRUPT_ID_CLASSIFY),
+    status: z.literal("resolved"),
+    payload: z.strictObject({ approved: z.boolean() }),
+  }),
+]);
 
 type RunInput = Parameters<AbstractAgent["run"]>[0];
 
@@ -131,6 +140,7 @@ export class TelemetryFixtureAgent extends AbstractAgent {
                   approved: { type: "boolean" },
                 },
                 required: ["approved"],
+                additionalProperties: false,
               },
             },
           ],
@@ -140,8 +150,12 @@ export class TelemetryFixtureAgent extends AbstractAgent {
   }
 
   private buildResumeRunEvents(input: RunInput, resume: ResumeEntry[]): BaseEvent[] {
-    const entry = resume.find((item) => item.interruptId === INTERRUPT_ID_CLASSIFY);
-    if (!entry) {
+    const response = ClassificationResponse.safeParse(resume);
+    if (
+      !response.success ||
+      this.pendingInterrupts.length !== 1 ||
+      this.pendingInterrupts[0]?.id !== INTERRUPT_ID_CLASSIFY
+    ) {
       return [
         {
           type: EventType.RUN_STARTED,
@@ -153,24 +167,19 @@ export class TelemetryFixtureAgent extends AbstractAgent {
         },
         {
           type: EventType.RUN_ERROR,
-          message: `Missing resume entry for ${INTERRUPT_ID_CLASSIFY}`,
+          message: `Invalid or unexpected classification response for ${INTERRUPT_ID_CLASSIFY}`,
           timestamp: 2,
         },
       ];
     }
 
-    const approved =
-      entry.status === "resolved" &&
-      typeof entry.payload === "object" &&
-      entry.payload !== null &&
-      "approved" in entry.payload &&
-      Boolean((entry.payload as { approved: unknown }).approved);
+    const [entry] = response.data;
+    const { approved } = entry.payload;
 
     const base = sharedStateFromAnalysis(this.analysis);
     const nextState: TelemetrySharedState = {
       ...base,
       classificationApproved: approved,
-      status: approved ? base.status : "warning",
     };
 
     const resultContent = JSON.stringify({
@@ -200,10 +209,7 @@ export class TelemetryFixtureAgent extends AbstractAgent {
       },
       {
         type: EventType.STATE_DELTA,
-        delta: [
-          { op: "add", path: "/classificationApproved", value: approved },
-          { op: "replace", path: "/status", value: nextState.status },
-        ],
+        delta: [{ op: "add", path: "/classificationApproved", value: approved }],
         timestamp: 3,
       },
       {

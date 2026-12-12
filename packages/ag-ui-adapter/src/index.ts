@@ -1,3 +1,4 @@
+export { HttpAgent } from "@ag-ui/client";
 export {
   CLASSIFY_ANOMALY_TOOL,
   INTERRUPT_ID_CLASSIFY,

@@ -103,3 +103,28 @@ describe("TelemetryFixtureAgent", () => {
     expect(TOOL_CALL_ID_CLASSIFY).toContain("classify");
   });
 });
+
+describe("classification decisions", () => {
+  it("preserves the measured severity when an operator rejects classification", async () => {
+    const agent = new TelemetryFixtureAgent({ fixture: TELEMETRY_DEMO_001 });
+    await collectTypes(agent);
+    await collectTypes(agent, [
+      { interruptId: INTERRUPT_ID_CLASSIFY, status: "resolved", payload: { approved: false } },
+    ]);
+    expect(agent.state).toMatchObject({ classificationApproved: false, status: "critical" });
+    expect(agent.getAnalysis().status).toBe("critical");
+  });
+
+  it.each(["false", 1, null, {}, undefined])(
+    "rejects malformed approval %j without a decision",
+    async (approved) => {
+      const agent = new TelemetryFixtureAgent({ fixture: TELEMETRY_DEMO_001 });
+      await collectTypes(agent);
+      const { types } = await collectTypes(agent, [
+        { interruptId: INTERRUPT_ID_CLASSIFY, status: "resolved", payload: { approved } },
+      ]);
+      expect(types).toEqual(["RUN_STARTED", "RUN_ERROR"]);
+      expect(agent.state).toEqual(sharedStateFromAnalysis(agent.getAnalysis()));
+    },
+  );
+});
