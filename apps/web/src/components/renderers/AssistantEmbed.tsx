@@ -12,13 +12,13 @@ import { ToolUiRenderer } from "./ToolUiRenderer";
 
 function telemetryMessage(result: ToolUiRepresentation): ThreadMessageLike {
   return {
-    id: "message:" + result.root.id,
+    id: `message:${result.root.id}`,
     role: "assistant",
     content: [
       {
         type: "tool-call",
         toolName: "showTelemetry",
-        toolCallId: "call:" + result.root.id,
+        toolCallId: `call:${result.root.id}`,
         args: {},
         result,
       },

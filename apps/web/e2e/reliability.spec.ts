@@ -78,8 +78,9 @@ test("opt-in real model emits AG-UI text while the measured domain stays inspect
   test.skip(process.env.GENUI_LIVE !== "1", "Explicit live flag required");
   test.setTimeout(90000);
   await page.goto("/");
-  await expect(page.locator("option[value=live]")).toBeEnabled();
+  await expect(page.locator("option[value=live]:enabled")).toHaveCount(1, { timeout: 10000 });
   await page.getByRole("combobox", { name: "AG-UI source" }).selectOption("live");
+  await expect(page.getByTestId("agent-live")).toBeVisible();
   await page.getByTestId("run-experiment").click();
   await page.getByRole("tab", { name: "Protocol" }).click();
   const events = page.getByTestId("inspector-protocol");
@@ -140,4 +141,21 @@ test("release service keeps the server private and accepts only its fixed task",
     });
     expect(foreign.status()).toBe(403);
   }
+});
+
+test("live cancellation retains the analysis and allows fixture recovery", async ({ page }) => {
+  test.skip(process.env.GENUI_LIVE !== "1", "Explicit live flag required");
+  await page.goto("/");
+  const source = page.getByRole("combobox", { name: "AG-UI source" });
+  await expect(page.locator("option[value=live]:enabled")).toHaveCount(1, { timeout: 10000 });
+  await source.selectOption("live");
+  await expect(page.getByTestId("agent-live")).toBeVisible();
+  await page.getByTestId("run-experiment").click();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("alert")).toContainText("cancelled");
+  await expect(page.getByTestId("markdown-result")).toContainText("59.1");
+  await source.selectOption("fixture");
+  await page.getByTestId("run-experiment").click();
+  await expect(page.getByTestId("ag-ui-interrupt")).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
 });

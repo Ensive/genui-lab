@@ -6,7 +6,7 @@ Make architectural comparison **measurable** without lying about what we can mea
 
 `packages/observability` records **lab lifecycle** events with monotonic offsets (`performance.now()` / compatible fallback) and derives metrics only from complete start/finish pairs.
 
-AG-UI protocol events live in a **separate stream** (collected from `TelemetryFixtureAgent` in `apps/web`). Do not merge or translate lab events into AG-UI events.
+AG-UI protocol events live in a **separate stream** (collected from `TelemetryFixtureAgent` or `HttpAgent` in `apps/web`). Do not merge or translate lab events into AG-UI events.
 
 OpenTelemetry is **not** a dependency in M1/M2; event shapes should map cleanly later.
 

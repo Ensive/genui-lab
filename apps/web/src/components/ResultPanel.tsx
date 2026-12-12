@@ -87,7 +87,7 @@ export function ResultPanel({
           ) : mode === "tool-ui" ? (
             <ToolView representation={payload as ToolUiRepresentation} />
           ) : mode === "mcp-app" ? (
-            <Explorer analysis={run.domainResult} />
+            <Explorer representation={payload} />
           ) : (
             <Declarative representation={payload} />
           )}

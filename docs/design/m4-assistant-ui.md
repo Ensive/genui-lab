@@ -27,10 +27,10 @@ Study where **assistant-ui** (AI application UI/runtime framework) adds value ve
 
 ## Acceptance criteria
 
-- [ ] Documented integration path (adapter or embed)
-- [ ] At least one Telemetry 001 path rendered through assistant-ui
-- [ ] Written comparison: GenUI Lab shell vs assistant-ui (strengths / costs)
-- [ ] Tests covering the integration seam
+- [x] Documented integration path (adapter or embed)
+- [x] At least one Telemetry 001 path rendered through assistant-ui
+- [x] Written comparison: GenUI Lab shell vs assistant-ui (strengths / costs)
+- [x] Tests covering the integration seam
 
 ## Out of scope
 

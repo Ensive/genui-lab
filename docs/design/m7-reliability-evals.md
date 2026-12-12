@@ -26,11 +26,11 @@ Make architecture differences **testable** at scale:
 
 ## Acceptance criteria
 
-- [ ] Documented eval runner command(s) from repo root
-- [ ] CI job for deterministic subset
-- [ ] Optional nightly / manual job for model-backed evals
-- [ ] Accessibility baseline automated where trivial; manual checklist documented
-- [ ] Replay format documented and versioned
+- [x] Documented eval runner command(s) from repo root
+- [x] CI job for deterministic subset
+- [x] Optional nightly / manual job for model-backed evals
+- [x] Accessibility baseline automated where trivial; manual checklist documented
+- [x] Replay format documented and versioned
 
 ## Out of scope
 

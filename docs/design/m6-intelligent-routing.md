@@ -38,10 +38,10 @@ Mapped onto GenUI Lab modes available at that time (Markdown, Tool UI, declarati
 
 ## Acceptance criteria
 
-- [ ] At least rules + one model-backed strategy implemented
-- [ ] Fixture scenarios with expected representation choices
-- [ ] Eval sheet or tests for accuracy on fixtures
-- [ ] Documented failure modes (ambiguous intent, unavailable mode)
+- [x] At least rules + one model-backed strategy implemented
+- [x] Fixture scenarios with expected representation choices
+- [x] Eval sheet or tests for accuracy on fixtures
+- [x] Documented failure modes (ambiguous intent, unavailable mode)
 
 ## Out of scope
 

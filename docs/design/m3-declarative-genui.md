@@ -38,11 +38,11 @@ Do not invent scores. Placeholders stay `null` until instrumented.
 
 ## Acceptance criteria
 
-- [ ] Three (or four) representation modes runnable on Telemetry 001 offline or with documented optional model use
-- [ ] Inspector shows raw representation per mode
-- [ ] Side-by-side comparison notes in docs/experiments or eval sheet
-- [ ] Unit tests for adapters; e2e smoke per mode
-- [ ] Planned-mode stubs removed once implemented
+- [x] Three (or four) representation modes runnable on Telemetry 001 offline or with documented optional model use
+- [x] Inspector shows raw representation per mode
+- [x] Side-by-side comparison notes in docs/experiments or eval sheet
+- [x] Unit tests for adapters; e2e smoke per mode
+- [x] Planned-mode stubs removed once implemented
 
 ## Out of scope
 

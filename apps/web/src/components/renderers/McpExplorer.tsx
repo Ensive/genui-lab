@@ -1,18 +1,26 @@
-import { type TelemetryAnalysis, TelemetryAnalysisSchema } from "@genui-lab/domain";
+import { TelemetryAnalysisSchema } from "@genui-lab/domain";
 import { useEffect, useRef, useState } from "react";
 import { resource, tool, toolResult } from "../../mcp/resource";
 
 const protocolVersion = "2026-01-26";
 const theme = () => (document.documentElement.classList.contains("dark") ? "dark" : "light");
 
-export function McpExplorer({ analysis }: { analysis: TelemetryAnalysis }) {
+export function McpExplorer({ representation }: { representation: unknown }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [phase, setPhase] = useState<"opening" | "ready" | "failed">("opening");
 
   useEffect(() => {
     const element = frame.current;
     if (!element) return;
-    const parsed = TelemetryAnalysisSchema.safeParse(analysis);
+    const parsed = TelemetryAnalysisSchema.safeParse(
+      representation &&
+        typeof representation === "object" &&
+        "kind" in representation &&
+        representation.kind === "mcp-app" &&
+        "analysis" in representation
+        ? representation.analysis
+        : undefined,
+    );
     if (!parsed.success) {
       setPhase("failed");
       return;
@@ -86,7 +94,7 @@ export function McpExplorer({ analysis }: { analysis: TelemetryAnalysis }) {
       window.removeEventListener("message", receive);
       URL.revokeObjectURL(url);
     };
-  }, [analysis]);
+  }, [representation]);
 
   return (
     <section aria-label="MCP App" data-testid="mcp-explorer">

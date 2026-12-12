@@ -23,10 +23,10 @@ Same Telemetry 001 authoritative state.
 
 ## Acceptance criteria
 
-- [ ] MCP App packaging for telemetry explorer
-- [ ] Side-by-side or mode-switch comparison vs native catalog UI
-- [ ] Documented trust / sandbox boundary
-- [ ] Smoke tests for mount + basic interaction
+- [x] MCP App packaging for telemetry explorer
+- [x] Side-by-side or mode-switch comparison vs native catalog UI
+- [x] Documented trust / sandbox boundary
+- [x] Smoke tests for mount + basic interaction
 
 ## Out of scope
 

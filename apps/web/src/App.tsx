@@ -227,9 +227,13 @@ export function App() {
                 }}
               >
                 <option value="fixture">Fixture agent</option>
-                <option value="live" disabled={!agent.liveAvailable}>
-                  Live agent{!agent.liveAvailable ? " · unavailable" : ""}
-                </option>
+                {agent.liveAvailable ? (
+                  <option value="live">Live agent</option>
+                ) : (
+                  <option value="unavailable" disabled>
+                    Live agent · unavailable
+                  </option>
+                )}
               </select>
             </label>
             {agent.source === "fixture" ? (
