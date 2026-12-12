@@ -7,7 +7,7 @@ import {
 } from "./telemetry-demo-001.js";
 
 describe("TELEMETRY_DEMO_001", () => {
-  it("is byte-stable across imports", () => {
+  it("preserves the canonical vehicle, sample count, time origin and high reading", () => {
     expect(TELEMETRY_DEMO_001.vehicleId).toBe("DEMO-001");
     expect(TELEMETRY_DEMO_001.samples).toHaveLength(26);
     expect(TELEMETRY_DEMO_001.samples[0]?.timestamp).toBe("2026-03-15T10:00:00.000Z");
@@ -20,7 +20,7 @@ describe("TELEMETRY_DEMO_001", () => {
     });
     expect(analysis.status).toBe("critical");
     expect(analysis.anomalies).toHaveLength(1);
-    expect(analysis.anomalies[0]?.id).toBe("alert:temperature-anomaly-001");
+    expect(analysis.anomalies[0]?.id).toBe("alert:temperature-above-1773569400000");
     expect(analysis.anomalies[0]?.peakValue).toBe(59.1);
     expect(CANONICAL_TASK).toContain("DEMO-001");
   });

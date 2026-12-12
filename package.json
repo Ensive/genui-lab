@@ -10,7 +10,7 @@
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r --filter \"./packages/**\" test && pnpm --filter @genui-lab/web test",
+    "test": "pnpm -r --workspace-concurrency=1 --filter \"./packages/**\" test && pnpm --filter @genui-lab/web test",
     "test:e2e": "pnpm --filter @genui-lab/web test:e2e",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
   },

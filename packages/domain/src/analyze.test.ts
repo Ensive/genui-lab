@@ -64,7 +64,7 @@ describe("detectBatteryTemperatureAnomalies", () => {
     const anomalies = detectBatteryTemperatureAnomalies(FIXTURE.samples);
     expect(anomalies).toHaveLength(1);
     const anomaly = anomalies[0];
-    expect(anomaly?.id).toBe("alert:temperature-anomaly-001");
+    expect(anomaly?.id).toBe("alert:temperature-above-1773569400000");
     expect(anomaly?.peakValue).toBe(58);
     expect(anomaly?.severity).toBe("critical");
     expect(anomaly?.start).toBe("2026-03-15T10:10:00.000Z");
@@ -91,4 +91,23 @@ describe("analyzeTelemetry", () => {
     const b = analyzeTelemetry(FIXTURE, { generatedAt: "2026-03-15T12:00:00.000Z" });
     expect(a).toEqual(b);
   });
+});
+
+it("keeps interval identity after inserts and separates opposite excursions", () => {
+  const samples = FIXTURE.samples;
+  const first = samples[0];
+  if (!first) throw new Error("Missing sample");
+  const earlier = { ...first, timestamp: "2026-03-15T09:59:00Z", batteryTemperatureC: -20 };
+  const revised = detectBatteryTemperatureAnomalies([earlier, ...samples]);
+  expect(revised[1]?.id).toBe(detectBatteryTemperatureAnomalies(samples)[0]?.id);
+  expect(revised[0]).toMatchObject({
+    peakValue: -20,
+    severity: "critical",
+    description: expect.stringContaining("below"),
+  });
+  expect(
+    detectBatteryTemperatureAnomalies([earlier, { ...first, batteryTemperatureC: 53 }]),
+  ).toHaveLength(2);
+  expect(() => analyzeTelemetry({ ...FIXTURE, samples: [first, first] })).toThrow(/increasing/);
+  expect(() => analyzeTelemetry(FIXTURE, { normalBatteryMinC: 50 })).toThrow(/limits/);
 });

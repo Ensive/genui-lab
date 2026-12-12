@@ -33,7 +33,7 @@ export function telemetryAnalysisToMarkdown(analysis: TelemetryAnalysis): string
         `- Signal: \`${anomaly.signal}\``,
         `- Severity: **${anomaly.severity}**`,
         `- Interval: ${anomaly.start} → ${anomaly.end}`,
-        `- Peak: ${anomaly.peakValue} ${anomaly.unit}`,
+        `- Extreme: ${anomaly.peakValue} ${anomaly.unit}`,
         `- ${anomaly.description}`,
         "",
       );

@@ -5,6 +5,7 @@ import {
   type TelemetryAnalysis,
   TelemetryAnalysisSchema,
   type TelemetryFixture,
+  TelemetryFixtureSchema,
   type TelemetrySample,
   type TimeSeries,
 } from "./types.js";
@@ -53,98 +54,85 @@ function round(value: number, digits = 1): number {
 
 /**
  * Detect contiguous intervals where battery temperature is outside the normal band.
- * Severity is critical when peak exceeds normalMax + 10°C, otherwise warning.
+ * An excursion over 10 °C beyond either limit is critical.
  */
 export function detectBatteryTemperatureAnomalies(
   samples: TelemetrySample[],
   normalMinC = DEFAULT_NORMAL_MIN,
   normalMaxC = DEFAULT_NORMAL_MAX,
 ): Anomaly[] {
+  if (!Number.isFinite(normalMinC) || !Number.isFinite(normalMaxC) || normalMinC >= normalMaxC) {
+    throw new Error("Expected finite, increasing temperature limits");
+  }
   const anomalies: Anomaly[] = [];
-  let activeStart: TelemetrySample | undefined;
-  let activePeak = Number.NEGATIVE_INFINITY;
-  let anomalyIndex = 0;
-
-  const flush = (endSample: TelemetrySample) => {
-    if (!activeStart) {
-      return;
-    }
-    anomalyIndex += 1;
-    const severity = activePeak > normalMaxC + 10 ? "critical" : "warning";
-    const id = `alert:temperature-anomaly-${String(anomalyIndex).padStart(3, "0")}`;
+  let active: { start: string; end: string; high: boolean; extreme: number } | undefined;
+  function flush() {
+    if (!active) return;
+    const { start, end, high, extreme } = active;
+    const excursion = high ? extreme - normalMaxC : normalMinC - extreme;
+    const direction = high ? "above" : "below";
     anomalies.push({
-      id,
+      id: `alert:temperature-${direction}-${Date.parse(start)}`,
       signal: "batteryTemperatureC",
-      severity,
-      start: activeStart.timestamp,
-      end: endSample.timestamp,
-      peakValue: round(activePeak),
+      severity: excursion > 10 ? "critical" : "warning",
+      start,
+      end,
+      peakValue: round(extreme),
       unit: "°C",
-      description: `Battery temperature left the normal band (${normalMinC}–${normalMaxC} °C), peaking at ${round(activePeak)} °C.`,
+      description: `Battery temperature went ${direction} the normal band (${normalMinC}–${normalMaxC} °C), reaching ${round(extreme)} °C.`,
     });
-    activeStart = undefined;
-    activePeak = Number.NEGATIVE_INFINITY;
-  };
-
-  for (let index = 0; index < samples.length; index += 1) {
-    const sample = samples[index];
-    if (!sample) {
+    active = undefined;
+  }
+  let previous = -Infinity;
+  for (const { timestamp, batteryTemperatureC: value } of samples) {
+    const time = Date.parse(timestamp);
+    if (!Number.isFinite(time) || time <= previous)
+      throw new Error("Expected strictly increasing timestamps");
+    previous = time;
+    const high = value > normalMaxC;
+    if (!high && value >= normalMinC) {
+      flush();
       continue;
     }
-    const outside =
-      sample.batteryTemperatureC < normalMinC || sample.batteryTemperatureC > normalMaxC;
-    if (outside) {
-      if (!activeStart) {
-        activeStart = sample;
-      }
-      activePeak = Math.max(activePeak, sample.batteryTemperatureC);
-    } else if (activeStart) {
-      const previous = samples[index - 1];
-      if (previous) {
-        flush(previous);
-      }
-    }
+    if (active && active.high !== high) flush();
+    if (!active) active = { start: timestamp, end: timestamp, high, extreme: value };
+    active.end = timestamp;
+    active.extreme = high ? Math.max(active.extreme, value) : Math.min(active.extreme, value);
   }
-
-  if (activeStart) {
-    const last = samples[samples.length - 1];
-    if (last) {
-      flush(last);
-    }
-  }
-
+  flush();
   return anomalies;
 }
 
-function buildMetrics(samples: TelemetrySample[], anomalies: Anomaly[]): Metric[] {
+function buildMetrics(samples: TelemetrySample[], min: number, max: number): Metric[] {
   const batteryTemps = sampleValues(samples, "batteryTemperatureC");
   const ambientTemps = sampleValues(samples, "ambientTemperatureC");
   const soc = sampleValues(samples, "stateOfChargePct");
   const peakBattery = maxOf(batteryTemps);
-  const critical = anomalies.some((anomaly) => anomaly.severity === "critical");
-  const warning = anomalies.length > 0;
-
+  function tone(value: number) {
+    const excursion = Math.max(value - max, min - value);
+    return excursion > 10 ? "critical" : excursion > 0 ? "warning" : "normal";
+  }
   return [
     {
       id: "metric:battery-temp-max",
       label: "Peak battery temperature",
       value: round(peakBattery),
       unit: "°C",
-      status: critical ? "critical" : warning ? "warning" : "normal",
+      status: tone(peakBattery),
     },
     {
       id: "metric:battery-temp-min",
       label: "Minimum battery temperature",
       value: round(minOf(batteryTemps)),
       unit: "°C",
-      status: "normal",
+      status: tone(minOf(batteryTemps)),
     },
     {
       id: "metric:battery-temp-mean",
       label: "Mean battery temperature",
       value: round(meanOf(batteryTemps)),
       unit: "°C",
-      status: warning ? "warning" : "normal",
+      status: tone(meanOf(batteryTemps)),
     },
     {
       id: "metric:ambient-temp-mean",
@@ -202,7 +190,7 @@ function buildSummary(
     throw new Error("Expected at least one anomaly");
   }
 
-  return `Telemetry for ${vehicleId} shows ${anomalies.length} battery-temperature deviation${anomalies.length === 1 ? "" : "s"} from the normal band (${normalMinC}–${normalMaxC} °C). The primary interval runs from ${primary.start} to ${primary.end}, peaking at ${primary.peakValue} °C.`;
+  return `Telemetry for ${vehicleId} shows ${anomalies.length} battery-temperature deviation${anomalies.length === 1 ? "" : "s"} from the normal band (${normalMinC}–${normalMaxC} °C). The primary interval runs from ${primary.start} to ${primary.end}, reaching ${primary.peakValue} °C.`;
 }
 
 /**
@@ -212,12 +200,13 @@ export function analyzeTelemetry(
   fixture: TelemetryFixture,
   options: AnalyzeTelemetryOptions = {},
 ): TelemetryAnalysis {
+  fixture = TelemetryFixtureSchema.parse(fixture);
   const normalMinC = options.normalBatteryMinC ?? DEFAULT_NORMAL_MIN;
   const normalMaxC = options.normalBatteryMaxC ?? DEFAULT_NORMAL_MAX;
   const generatedAt = options.generatedAt ?? DEFAULT_GENERATED_AT;
 
   const anomalies = detectBatteryTemperatureAnomalies(fixture.samples, normalMinC, normalMaxC);
-  const metrics = buildMetrics(fixture.samples, anomalies);
+  const metrics = buildMetrics(fixture.samples, normalMinC, normalMaxC);
   const peakMetric = metrics.find((metric) => metric.id === "metric:battery-temp-max");
   const peakBattery = peakMetric?.value ?? 0;
   const status = anomalies.some((anomaly) => anomaly.severity === "critical")

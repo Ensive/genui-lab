@@ -49,7 +49,7 @@ describe("telemetryAnalysisToMarkdown", () => {
     const b = telemetryAnalysisToMarkdown(analysis);
     expect(a).toBe(b);
     expect(a).toContain("metric:battery-temp-max");
-    expect(a).toContain("alert:temperature-anomaly-001");
+    expect(a).toContain("alert:temperature-above-1773569400000");
     expect(a).toContain("source:telemetry-demo-001");
     expect(a).toContain("**Status:** critical");
   });

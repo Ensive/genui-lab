@@ -29,13 +29,22 @@ export function TelemetryChart({ node }: TelemetryChartProps) {
   const battery = node.series.find((series) => series.id === "chart:battery-temperature");
   const ambient = node.series.find((series) => series.id === "chart:ambient-temperature");
 
-  const rows =
-    battery?.points.map((point, index) => ({
-      timestamp: point.timestamp,
-      battery: point.value,
-      ambient: ambient?.points[index]?.value ?? null,
-    })) ?? [];
-
+  const byTime = new Map<
+    string,
+    { timestamp: string; battery: number | null; ambient: number | null }
+  >();
+  for (const [signal, series] of [
+    ["battery", battery],
+    ["ambient", ambient],
+  ] as const) {
+    for (const point of series?.points ?? []) {
+      const timestamp = new Date(point.timestamp).toISOString();
+      const row = byTime.get(timestamp) ?? { timestamp, battery: null, ambient: null };
+      row[signal] = point.value;
+      byTime.set(timestamp, row);
+    }
+  }
+  const rows = Array.from(byTime.values()).sort((a, b) => a.timestamp.localeCompare(b.timestamp));
   return (
     <section
       className="space-y-3 rounded-md border border-[var(--color-line)] bg-[var(--color-panel)] p-4"
@@ -53,8 +62,7 @@ export function TelemetryChart({ node }: TelemetryChartProps) {
         </p>
         {node.highlight ? (
           <p className="font-mono text-[11px] text-[var(--color-critical)]">
-            Highlighted interval (pattern + label): {node.highlight.label} · {node.highlight.start}{" "}
-            → {node.highlight.end}
+            Highlighted interval · {node.highlight.start} → {node.highlight.end}
           </p>
         ) : null}
       </div>

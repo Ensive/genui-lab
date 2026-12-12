@@ -10,6 +10,6 @@ describe("web workspace wiring", () => {
     });
     const markdown = telemetryAnalysisToMarkdown(analysis);
     expect(markdown).toContain("DEMO-001");
-    expect(markdown).toContain("alert:temperature-anomaly-001");
+    expect(markdown).toContain("alert:temperature-above-1773569400000");
   });
 });

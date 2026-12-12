@@ -1,3 +1,4 @@
+export { routingScenarios } from "./routing.js";
 export {
   CANONICAL_EXPERIMENT_ID,
   CANONICAL_GENERATED_AT,

@@ -24,7 +24,7 @@ export function telemetryAnalysisToToolUi(analysis: TelemetryAnalysis): ToolUiRe
     kind: "Alert",
     id: anomaly.id,
     title: `${anomaly.severity.toUpperCase()}: ${anomaly.signal}`,
-    body: `${anomaly.description} Interval ${anomaly.start} → ${anomaly.end}. Peak ${anomaly.peakValue} ${anomaly.unit}.`,
+    body: `${anomaly.description} Interval ${anomaly.start} → ${anomaly.end}.`,
     tone: anomaly.severity,
   }));
 
@@ -64,8 +64,8 @@ export function telemetryAnalysisToToolUi(analysis: TelemetryAnalysis): ToolUiRe
         id: "chart:battery-temperature",
         title: "Battery vs ambient temperature",
         summary: primaryAnomaly
-          ? `Battery temperature rises above the normal band during ${primaryAnomaly.start} to ${primaryAnomaly.end}, peaking at ${primaryAnomaly.peakValue} °C. Ambient temperature stays comparatively flat.`
-          : "Battery and ambient temperatures remain within expected ranges.",
+          ? `${primaryAnomaly.description} Interval ${primaryAnomaly.start} to ${primaryAnomaly.end}.`
+          : "Battery temperature remained within the normal band.",
         series: analysis.series.map((series) => ({
           id: series.id,
           label: series.label,

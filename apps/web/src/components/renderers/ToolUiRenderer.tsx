@@ -18,7 +18,13 @@ function renderNode(node: UiNode): ReactNode {
   switch (node.kind) {
     case "Stack":
       return (
-        <div key={node.id} id={node.id} className="flex flex-col gap-4" data-component-id={node.id}>
+        <div
+          key={node.id}
+          id={node.id}
+          className="flex flex-col"
+          style={{ gap: { sm: 8, md: 16, lg: 24 }[node.gap ?? "md"] }}
+          data-component-id={node.id}
+        >
           {node.children.map((child) => renderNode(child))}
         </div>
       );
@@ -27,23 +33,28 @@ function renderNode(node: UiNode): ReactNode {
         <div
           key={node.id}
           id={node.id}
-          className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
+          className="grid gap-3"
+          style={{
+            gridTemplateColumns: `repeat(auto-fit,minmax(min(100%, max(170px, (100% - ${((node.columns ?? 3) - 1) * 12}px) / ${node.columns ?? 3})), 1fr))`,
+          }}
           data-component-id={node.id}
         >
           {node.children.map((child) => renderNode(child))}
         </div>
       );
-    case "Heading":
+    case "Heading": {
+      const Heading = `h${node.level}` as const;
       return (
-        <h2
+        <Heading
           key={node.id}
           id={node.id}
           className="text-lg font-semibold tracking-tight"
           data-component-id={node.id}
         >
           {node.text}
-        </h2>
+        </Heading>
       );
+    }
     case "Text":
       return (
         <p
@@ -133,7 +144,11 @@ function renderNode(node: UiNode): ReactNode {
         </section>
       );
     default:
-      return null;
+      return (
+        <p key={node.id} role="alert">
+          This renderer cannot display {node.kind}.
+        </p>
+      );
   }
 }
 
