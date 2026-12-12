@@ -42,6 +42,23 @@ const fixture = {
 };
 
 describe("runExperiment", () => {
+  it("rejects a request for a different vehicle before analyzing the fixture", async () => {
+    const run = await runExperiment(
+      {
+        experimentId: "telemetry-001",
+        task: "Analyze DEMO-002",
+        vehicleId: "DEMO-002",
+        renderMode: "markdown",
+      },
+      { fixture },
+    );
+    expect(run.status).toBe("error");
+    expect(run.error).toMatch(/vehicle/i);
+    expect(run.events.map((event) => event.type)).toEqual(["RUN_STARTED", "ERROR"]);
+    expect(run.domainResult).toBeUndefined();
+    expect(run.representation).toBeUndefined();
+  });
+
   it("records the full lifecycle for markdown mode", async () => {
     const run = await runExperiment(
       {
