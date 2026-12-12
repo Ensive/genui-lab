@@ -1,17 +1,16 @@
-import type { UiNode } from "@genui-lab/ui-contract";
 import {
   CartesianGrid,
   Legend,
   Line,
   LineChart,
   ReferenceArea,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
-
-type ChartNode = Extract<UiNode, { kind: "TimeSeriesChart" }>;
+import { type ChartNode, telemetryChartData } from "./telemetryChartData";
 
 interface TelemetryChartProps {
   node: ChartNode;
@@ -26,25 +25,7 @@ function formatTick(timestamp: string): string {
 }
 
 export function TelemetryChart({ node }: TelemetryChartProps) {
-  const battery = node.series.find((series) => series.id === "chart:battery-temperature");
-  const ambient = node.series.find((series) => series.id === "chart:ambient-temperature");
-
-  const byTime = new Map<
-    string,
-    { timestamp: string; battery: number | null; ambient: number | null }
-  >();
-  for (const [signal, series] of [
-    ["battery", battery],
-    ["ambient", ambient],
-  ] as const) {
-    for (const point of series?.points ?? []) {
-      const timestamp = new Date(point.timestamp).toISOString();
-      const row = byTime.get(timestamp) ?? { timestamp, battery: null, ambient: null };
-      row[signal] = point.value;
-      byTime.set(timestamp, row);
-    }
-  }
-  const rows = Array.from(byTime.values()).sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+  const { rows, highlight, showPoints } = telemetryChartData(node);
   return (
     <section
       className="space-y-3 rounded-md border border-[var(--color-line)] bg-[var(--color-panel)] p-4"
@@ -87,10 +68,16 @@ export function TelemetryChart({ node }: TelemetryChartProps) {
               }}
             />
             <Legend />
-            {node.highlight ? (
+            {highlight && highlight.start === highlight.end ? (
+              <ReferenceLine
+                x={highlight.start}
+                stroke="var(--color-critical)"
+                strokeDasharray="4 3"
+              />
+            ) : highlight ? (
               <ReferenceArea
-                x1={node.highlight.start}
-                x2={node.highlight.end}
+                x1={highlight.start}
+                x2={highlight.end}
                 fill="var(--color-critical)"
                 fillOpacity={0.12}
                 stroke="var(--color-critical)"
@@ -104,7 +91,7 @@ export function TelemetryChart({ node }: TelemetryChartProps) {
               name="Battery °C"
               stroke="var(--color-critical)"
               strokeWidth={2}
-              dot={false}
+              dot={showPoints && { r: 2 }}
               isAnimationActive={false}
             />
             <Line
@@ -114,7 +101,7 @@ export function TelemetryChart({ node }: TelemetryChartProps) {
               stroke="var(--color-accent)"
               strokeWidth={2}
               strokeDasharray="5 4"
-              dot={false}
+              dot={showPoints && { r: 2 }}
               isAnimationActive={false}
             />
           </LineChart>

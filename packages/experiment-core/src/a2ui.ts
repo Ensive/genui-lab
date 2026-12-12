@@ -10,14 +10,19 @@ const catalogId = "https://genui.ensive.dev/catalogs/telemetry-001/v1";
 const version = "v0.9.1";
 const protocol = z.literal(version);
 const surface = z.string().min(1);
-const readings = z.strictObject({
-  title: z.string().min(1),
-  status: z.enum(["normal", "warning", "critical"]),
-  summary: z.string().min(1),
-  metrics: z.array(MetricSchema.strict()),
-  anomalies: z.array(AnomalySchema.strict()),
-  sources: z.array(SourceReferenceSchema.strict()),
-});
+const readings = z
+  .strictObject({
+    title: z.string().min(1),
+    status: z.enum(["normal", "warning", "critical"]),
+    summary: z.string().min(1),
+    metrics: z.array(MetricSchema.strict()),
+    anomalies: z.array(AnomalySchema.strict()),
+    sources: z.array(SourceReferenceSchema.strict()),
+  })
+  .refine(({ metrics, anomalies, sources }) => {
+    const items = [...metrics, ...anomalies, ...sources];
+    return new Set(items.map((item) => item.id)).size === items.length;
+  }, "Duplicate bound item ID in A2UI surface");
 const components = [
   { id: "root", component: "Column", children: ["overview", "intervals", "metrics", "sources"] },
   {

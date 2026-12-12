@@ -61,6 +61,9 @@ export async function runExperiment(
   });
 
   try {
+    if (request.vehicleId !== undefined && request.vehicleId !== options.fixture.vehicleId) {
+      throw new Error("Requested vehicle does not match the telemetry fixture.");
+    }
     const adapter = adapters[request.renderMode];
     recorder.record("DOMAIN_ANALYSIS_STARTED");
     const domainResult: TelemetryAnalysis = analyzeTelemetry(options.fixture, {

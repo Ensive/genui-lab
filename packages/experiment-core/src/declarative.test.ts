@@ -41,6 +41,18 @@ describe("declarative catalog boundaries", () => {
     Object.assign(layout.updateComponents.components[1], { title: { path: "/other" } });
     expect(A2uiSchema.safeParse(batch).success).toBe(false);
   });
+  it.each(["metrics", "anomalies", "sources"] as const)(
+    "rejects duplicate semantic IDs in A2UI %s",
+    (collection) => {
+      const batch = toA2ui(analysis);
+      const { updateDataModel } = batch.messages[2];
+      const items = updateDataModel.value[collection];
+      const first = items[0];
+      if (!first) throw new Error("Missing bound item");
+      updateDataModel.value = { ...updateDataModel.value, [collection]: [...items, { ...first }] };
+      expect(A2uiSchema.safeParse(batch).success).toBe(false);
+    },
+  );
   it("escapes OpenUI literals and fails closed on truncated, extra or non-catalog statements", () => {
     const { program } = toOpenUi(analysis);
     expect(program).toContain(JSON.stringify(analysis.sources[0]?.label));
