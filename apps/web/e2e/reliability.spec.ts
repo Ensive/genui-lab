@@ -170,3 +170,53 @@ test("live cancellation retains the analysis and allows fixture recovery", async
   await expect(page.getByTestId("ag-ui-interrupt")).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
+
+test("failed commentary retains measured usage and labels partial text", async ({ page }) => {
+  // Exercise browser error handling without deliberately failing a real inference.
+  await page.route("**/api/config", (route) =>
+    route.fulfill({ json: { liveAvailable: true, model: "test" } }),
+  );
+  await page.route("**/api/agent", async (route) => {
+    const { threadId, runId } = route.request().postDataJSON();
+    const messageId = "summary-test";
+    const events = [
+      { type: "RUN_STARTED", threadId, runId, protocolVersion: "1.0" },
+      { type: "TEXT_MESSAGE_START", messageId, role: "assistant" },
+      { type: "TEXT_MESSAGE_CONTENT", messageId, delta: "Partial sentence" },
+      {
+        type: "RUN_ERROR",
+        message: "Incomplete",
+        metadata: {
+          "genui-lab": {
+            inputTokens: 29,
+            outputTokens: 9,
+            cost: null,
+            ttftMs: 42,
+          },
+        },
+      },
+    ];
+    await route.fulfill({
+      contentType: "text/event-stream",
+      body: events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join(""),
+    });
+  });
+  await page.goto("/");
+  await expect(page.locator("option[value=live]:enabled")).toHaveCount(1);
+  await page.getByRole("combobox", { name: "AG-UI source" }).selectOption("live");
+  await page.getByTestId("run-experiment").click();
+  await expect(page.getByRole("alert")).toContainText("incomplete");
+  await expect(page.getByRole("heading", { name: "Incomplete model commentary" })).toBeVisible();
+  await expect(page.getByTestId("live-commentary")).toContainText("Partial sentence");
+  await expect(page.getByTestId("markdown-result")).toContainText("59.1");
+  await page.getByRole("tab", { name: "Timing" }).click();
+  const metrics = page.getByTestId("inspector-metrics");
+  for (const [field, expected] of [
+    ["inputTokens", "29"],
+    ["outputTokens", "9"],
+    ["costUsd", "null"],
+    ["ttftMs", "42"],
+  ] as const) {
+    await expect(metrics.getByText(field, { exact: true }).locator("+ dd")).toHaveText(expected);
+  }
+});

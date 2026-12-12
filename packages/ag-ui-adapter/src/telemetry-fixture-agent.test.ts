@@ -130,6 +130,8 @@ describe("classification decisions", () => {
     }
     const replacement = agent.run({ ...start.input, runId: "replacement" });
     expect((await firstValueFrom(replacement.pipe(toArray()))).at(-1)?.type).toBe("RUN_ERROR");
+    // Reading only RUN_STARTED does not dispatch the tool result.
+    await firstValueFrom(agent.run({ ...start.input, runId: "abandoned", resume }));
     // Creating unobserved streams must not change an outstanding decision.
     agent.run({ ...start.input, runId: "unobserved" });
     agent.run({ ...start.input, runId: "unused", resume });

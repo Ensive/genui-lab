@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UClicn+KHM7QEpLHP5uCzqJ7sbZQcWI6NrP5rRrK7zM='; style-src 'unsafe-inline'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-A5vEtexV8WgKSYEzAmPVOgp43Cu3zNShyicMjX1KG9o='; style-src 'unsafe-inline'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Telemetry explorer</title>
   <style>
     :root {color-scheme:light;--text:#202528;--sub:#505c61;--line:#d6d7d4;--accent:#0f6e6a;--fill:#e2eeec;--panel:#fbfaf7}
@@ -50,7 +50,7 @@
     function show(analysis) {
       const battery = analysis.series.find(s => s.id === "chart:battery-temperature");
       const ambient = analysis.series.find(s => s.id === "chart:ambient-temperature");
-      const reference = new Map(ambient?.points.map(p => [p.timestamp, p.value]));
+      const reference = new Map(ambient?.points.map(p => [Date.parse(p.timestamp), p.value]));
       const samples = battery?.points ?? [];
       const draw = () => {
         const body = byId("samples");
@@ -61,10 +61,10 @@
           if (filter.checked && !deviation) continue;
           const row = body.insertRow();
           if (deviation) row.className = "deviation";
-          const values = [new Date(time).toISOString().slice(11,16), point.value, reference.get(point.timestamp) ?? "—", deviation ? "Yes" : "No"];
+          const values = [new Date(time).toISOString().slice(11,16), point.value, reference.get(time) ?? "—", deviation ? "Yes" : "No"];
           for (const value of values) row.insertCell().textContent = String(value);
         }
-        byId("count").textContent = body.rows.length + " of " + samples.length + " samples";
+        byId("count").textContent = `${body.rows.length} of ${samples.length} samples`;
       };
       byId("heading").textContent = analysis.title;
       byId("summary").textContent = analysis.summary;

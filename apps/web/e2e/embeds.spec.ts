@@ -8,6 +8,7 @@ test("assistant-ui renders the tool result while the inspector retains the proto
   await page.getByRole("checkbox", { name: /Embed assistant-ui/i }).check();
   await page.getByTestId("run-experiment").click();
   const embed = page.getByTestId("assistant-embed");
+  await expect(embed).toBeVisible({ timeout: 15000 });
   await expect(embed.getByTestId("tool-ui-alert")).toContainText("59.1");
   await expect(embed.getByTestId("tool-ui-result")).toContainText("DEMO-001");
   await page.getByRole("tab", { name: "Protocol" }).click();

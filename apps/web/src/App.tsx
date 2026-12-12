@@ -321,7 +321,11 @@ export function App() {
             )}
           {agent.source === "live" && last && (
             <section className="m-4 space-y-1 rounded-md bg-[var(--color-panel-muted)] p-3 text-sm">
-              <h3 className="font-semibold">Live model commentary</h3>
+              <h3 className="font-semibold">
+                {agent.error && agent.text
+                  ? "Incomplete model commentary"
+                  : "Live model commentary"}
+              </h3>
               <p className="text-xs text-[var(--color-ink-muted)]">
                 Check generated claims against the measured result below.
               </p>

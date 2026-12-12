@@ -78,7 +78,13 @@ export class TelemetryFixtureAgent extends AbstractAgent {
     // an observable must not consume a decision or replace its originating run.
     return defer(() => {
       const resume = input.resume ?? [];
-      if (resume.length > 0) return of(...this.buildResumeRunEvents(input, resume));
+      if (resume.length > 0) {
+        return of(...this.buildResumeRunEvents(input, resume)).pipe(
+          tap((event) => {
+            if (event.type === EventType.TOOL_CALL_RESULT) this.pendingRun = undefined;
+          }),
+        );
+      }
       if (input.threadId !== this.threadId || this.pendingInterrupts.length > 0)
         return of(...this.invalidRun(input));
       return of(...this.buildInterruptRunEvents(input)).pipe(
@@ -193,7 +199,6 @@ export class TelemetryFixtureAgent extends AbstractAgent {
     }
 
     const parentRunId = this.pendingRun.runId;
-    this.pendingRun = undefined;
     const [entry] = response.data;
     const { approved } = entry.payload;
 
