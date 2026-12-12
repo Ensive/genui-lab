@@ -1,0 +1,40 @@
+import { test, expect } from '../../apps/web/node_modules/@playwright/test';
+import { writeFileSync } from 'node:fs';
+
+test('inspect baseline with external HTTP blocked and record layout evidence', async ({ page }) => {
+  const externalRequests: string[] = [];
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (url.origin === 'http://127.0.0.1:5187') return route.continue();
+    externalRequests.push(url.origin);
+    return route.abort();
+  });
+  await page.goto('/');
+  await page.getByRole('radio', { name: /Tool UI/i }).click();
+  await page.getByTestId('run-experiment').click();
+  await expect(page.getByTestId('tool-ui-result')).toBeVisible();
+  await expect(page.getByTestId('tool-ui-alert')).toBeVisible();
+  await expect(page.locator('.recharts-line-curve')).toHaveCount(2);
+  await page.getByRole('tab', {name:'Representation',exact:true}).click();
+  const layouts = [];
+  for (const width of [1440, 1280, 768]) {
+    await page.setViewportSize({width,height:1000});
+    await page.screenshot({path:`/private/tmp/genui-foundation-audit-20261206/tool-ui-${width}.png`,fullPage:true,animations:'disabled'});
+    await page.screenshot({path:`/private/tmp/genui-foundation-audit-20261206/tool-ui-${width}-viewport.png`,animations:'disabled'});
+    const sizes=await page.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth,height:document.documentElement.scrollHeight}));
+    layouts.push(sizes);
+    expect(sizes.document).toBeLessThanOrEqual(sizes.viewport);
+  }
+  await page.setViewportSize({width:1440,height:1000});
+  const themeToggle = page.getByRole('button',{name:/Switch to (light|dark) theme/});
+  await themeToggle.click();
+  await page.screenshot({path:'/private/tmp/genui-foundation-audit-20261206/tool-ui-alternate-theme.png',fullPage:true,animations:'disabled'});
+  await page.screenshot({path:'/private/tmp/genui-foundation-audit-20261206/tool-ui-alternate-theme-viewport.png',animations:'disabled'});
+  await page.getByTestId('ag-ui-reject').click();
+  await page.getByRole('tab',{name:'Shared state',exact:true}).click();
+  await expect(page.getByTestId('inspector-shared-state')).toContainText('classificationApproved');
+  await page.getByRole('radio',{name:/Markdown/}).click();
+  await page.getByTestId('run-experiment').click();
+  await expect(page.getByTestId('markdown-result')).toBeVisible();
+  writeFileSync('/private/tmp/genui-foundation-audit-20261206/browser-observations.json',JSON.stringify({externalRequests,layouts,chartCurves:2,markdown:true,toolUi:true,themeToggle:true},null,2)+'\n');
+});

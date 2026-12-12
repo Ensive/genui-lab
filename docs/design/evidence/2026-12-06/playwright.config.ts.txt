@@ -1,0 +1,14 @@
+import { fileURLToPath } from 'node:url';
+export default {
+  testDir: '.',
+  testMatch: 'browser.spec.ts',
+  workers: 1,
+  reporter: 'list',
+  use: { baseURL: 'http://127.0.0.1:5187', viewport: { width: 1440, height: 1000 } },
+  webServer: {
+    command: 'pnpm --filter @genui-lab/web dev --host 127.0.0.1 --port 5187',
+    cwd: fileURLToPath(new URL('../../', import.meta.url)),
+    url: 'http://127.0.0.1:5187',
+    reuseExistingServer: false,
+  },
+};

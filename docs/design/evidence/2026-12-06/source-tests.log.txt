@@ -1,0 +1,63 @@
+
+
+
+ RUN  v5.0.5 <repo>/packages/domain
+
+ RUN  v5.0.5 <repo>/packages/observability
+
+ RUN  v5.0.5 <repo>/packages/ui-contract
+
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  13:39:46
+   Duration  179ms (import 36%, transform 31%, worker 22%, tests 11%)
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  13:39:46
+   Duration  436ms (import 91%, transform 6%, worker 2%, tests 2%)
+
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  13:39:46
+   Duration  441ms (import 91%, transform 5%, tests 3%, worker 2%)
+
+
+
+ RUN  v5.0.5 <repo>/packages/fixtures
+
+ RUN  v5.0.5 <repo>/packages/experiment-core
+
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  13:39:47
+   Duration  255ms (import 61%, tests 22%, transform 15%, worker 2%)
+
+
+ Test Files  2 passed (2)
+      Tests  3 passed (3)
+   Start at  13:39:47
+   Duration  273ms (import 51%, transform 36%, tests 12%, worker 2%)
+
+
+ RUN  v5.0.5 <repo>/packages/ag-ui-adapter
+
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  13:39:47
+   Duration  334ms (import 83%, tests 10%, transform 6%, worker 1%)
+
+
+ RUN  v5.0.5 <repo>/apps/web
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  13:39:48
+   Duration  163ms (import 60%, transform 31%, tests 6%, worker 3%)
+

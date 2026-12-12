@@ -1,0 +1,24 @@
+{
+  "externalRequests": ["https://fonts.googleapis.com"],
+  "layouts": [
+    {
+      "viewport": 1440,
+      "document": 1440,
+      "height": 6438
+    },
+    {
+      "viewport": 1280,
+      "document": 1280,
+      "height": 6438
+    },
+    {
+      "viewport": 768,
+      "document": 768,
+      "height": 8166
+    }
+  ],
+  "chartCurves": 2,
+  "markdown": true,
+  "toolUi": true,
+  "themeToggle": true
+}
