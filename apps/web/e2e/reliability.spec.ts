@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 test("routes locally, preserves the task and reports ambiguous intent", async ({ page }) => {
   await page.goto("/");
   for (const strategy of ["rules", "classifier"]) {
-    await page.getByLabel("Routing", { exact: true }).selectOption(strategy);
+    await page.getByRole("combobox", { name: "Routing", exact: true }).selectOption(strategy);
     await page.getByLabel("Presentation intent", { exact: false }).fill("Chart the battery trend");
     await page.getByTestId("run-experiment").click();
     await expect(page.getByTestId("tool-ui-result")).toBeVisible();
@@ -79,7 +79,7 @@ test("opt-in real model emits AG-UI text while the measured domain stays inspect
   test.setTimeout(90000);
   await page.goto("/");
   await expect(page.locator("option[value=live]")).toBeEnabled();
-  await page.getByLabel("AG-UI source").selectOption("live");
+  await page.getByRole("combobox", { name: "AG-UI source" }).selectOption("live");
   await page.getByTestId("run-experiment").click();
   await page.getByRole("tab", { name: "Protocol" }).click();
   const events = page.getByTestId("inspector-protocol");

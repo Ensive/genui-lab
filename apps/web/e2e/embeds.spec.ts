@@ -22,7 +22,7 @@ test("MCP App is isolated and filters the host's analysis without mutating it", 
   await page.goto("/");
   await page.getByRole("radio", { name: /MCP App/i }).check();
   await page.getByTestId("run-experiment").click();
-  const iframe = page.getByTitle("Telemetry explorer");
+  const iframe = page.getByTitle("Telemetry explorer", { exact: true });
   await expect(iframe).toHaveAttribute("sandbox", "allow-scripts");
   const explorer = iframe.contentFrame();
   await expect(explorer.getByRole("heading")).toContainText("DEMO-001");

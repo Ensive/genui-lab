@@ -81,7 +81,7 @@ export function App() {
   }
   return (
     <div className="mx-auto max-w-[1580px] px-3 py-4 sm:px-6 lg:py-6">
-      <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <header className="mb-3 sm:mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <svg
             className="size-10 text-[var(--color-accent)]"
@@ -99,7 +99,7 @@ export function App() {
           </svg>
           <div>
             <h1 className="text-xl font-semibold tracking-tight">GenUI Lab</h1>
-            <p className="text-xs text-[var(--color-ink-muted)]">
+            <p className="hidden text-xs text-[var(--color-ink-muted)] sm:block">
               Instrumented UI architecture lab
             </p>
           </div>

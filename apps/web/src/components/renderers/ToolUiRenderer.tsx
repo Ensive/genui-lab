@@ -90,7 +90,11 @@ function renderNode(node: UiNode): ReactNode {
         >
           <div className="flex items-start justify-between gap-2">
             <p className="text-xs text-[var(--color-ink-muted)]">{node.label}</p>
-            {node.tone ? <Badge tone={toneFrom(node.tone)}>{node.tone}</Badge> : null}
+            {node.tone ? (
+              <Badge className="shrink-0 whitespace-nowrap" tone={toneFrom(node.tone)}>
+                {node.tone}
+              </Badge>
+            ) : null}
           </div>
           <p className="mt-2 font-mono text-2xl font-medium tracking-tight">
             {node.value}
@@ -112,7 +116,9 @@ function renderNode(node: UiNode): ReactNode {
           data-testid="tool-ui-alert"
         >
           <div className="flex items-center gap-2">
-            <Badge tone={toneFrom(node.tone)}>{node.tone}</Badge>
+            <Badge className="shrink-0 whitespace-nowrap" tone={toneFrom(node.tone)}>
+              {node.tone}
+            </Badge>
             <p className="text-sm font-semibold">{node.title}</p>
           </div>
           <p className="mt-2 text-sm leading-relaxed">{node.body}</p>

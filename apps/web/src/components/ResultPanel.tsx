@@ -1,8 +1,10 @@
 import type { ExperimentRun } from "@genui-lab/experiment-core";
 import type { ToolUiRepresentation } from "@genui-lab/ui-contract";
 import { Component, lazy, type ReactNode, Suspense, useLayoutEffect } from "react";
-import { MarkdownRenderer } from "./renderers/MarkdownRenderer";
 
+const Markdown = lazy(async () => ({
+  default: (await import("./renderers/MarkdownRenderer")).MarkdownRenderer,
+}));
 const Tool = lazy(async () => ({
   default: (await import("./renderers/ToolUiRenderer")).ToolUiRenderer,
 }));
@@ -81,7 +83,7 @@ export function ResultPanel({
       <RendererBoundary key={run.id}>
         <Suspense fallback={<p role="status">Loading renderer…</p>}>
           {mode === "markdown" ? (
-            <MarkdownRenderer markdown={String(payload)} />
+            <Markdown markdown={String(payload)} />
           ) : mode === "tool-ui" ? (
             <ToolView representation={payload as ToolUiRepresentation} />
           ) : mode === "mcp-app" ? (

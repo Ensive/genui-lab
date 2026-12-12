@@ -4,7 +4,7 @@ These documents capture milestone intent so **new agent sessions can continue wi
 
 Full table + ordering: **[roadmap.md](./roadmap.md)**.
 
-Current assessment and proposed sequencing: **[direction-and-cold-start.md](./direction-and-cold-start.md)**. Read it when returning after a gap or selecting new work; it records baseline concerns and the separation from Spacecraft Ops.
+[Release evidence](../experiments/release.md) supersedes this historical assessment and proposed sequencing in **[direction-and-cold-start.md](./direction-and-cold-start.md)**. Read it when returning after a gap or selecting new work; it records baseline concerns and the separation from Spacecraft Ops.
 
 Original requirements and verification: **[founding-prompt-audit.md](./founding-prompt-audit.md)**. Use its section matrix and follow-up IDs to check scope before implementation or milestone closure.
 

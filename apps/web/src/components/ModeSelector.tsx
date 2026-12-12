@@ -13,7 +13,7 @@ export function ModeSelector({
   return (
     <fieldset disabled={disabled}>
       <legend className="lab-label">Representation</legend>
-      <div className="grid gap-1 sm:grid-cols-3 lg:grid-cols-1">
+      <div className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-1">
         {RENDER_MODES.map((mode) => (
           <label
             key={mode.id}
