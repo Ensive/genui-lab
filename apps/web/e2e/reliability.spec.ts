@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
@@ -121,6 +122,16 @@ test("release service keeps the server private and accepts only its fixed task",
   request,
 }) => {
   test.skip(!process.env.GENUI_BASE_URL, "Requires the bundled HTTP service");
+  const pin = readFileSync("src/mcp/telemetry.sha256", "utf8").trim();
+  for (const path of ["/", "/index.html"]) {
+    const home = await request.get(path);
+    expect(home.status()).toBe(200);
+    const policies = home
+      .headersArray()
+      .filter((h) => h.name.toLowerCase() === "content-security-policy");
+    expect(policies).toHaveLength(1);
+    expect(policies[0]?.value).toContain(`script-src 'self' '${pin}';`);
+  }
   const health = await request.get("/healthz");
   expect(health.status()).toBe(200);
   expect(await health.json()).toEqual({ status: "ok" });

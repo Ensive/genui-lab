@@ -5,6 +5,7 @@ import { extname, join } from "node:path";
 import { EventType } from "@ag-ui/core";
 import { EventSchema, RunAgentInputSchema } from "@ag-ui/core/schemas";
 import { sharedStateFromAnalysis } from "@genui-lab/ag-ui-adapter";
+import { pagePolicy } from "./page-policy";
 import { analysis, type Provider, summarize } from "./provider";
 
 const mime: Record<string, string> = {
@@ -36,6 +37,7 @@ async function serveAsset(path: string, root: string, req: IncomingMessage, res:
   const file = join(root, name);
   const info = await stat(file).catch(() => null);
   if (!info?.isFile()) return json(res, 404, { error: "Not found" });
+  if (name === "index.html") res.setHeader("Content-Security-Policy", pagePolicy);
   res.writeHead(200, {
     "Content-Type": type,
     "Content-Length": info.size,

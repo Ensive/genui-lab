@@ -15,6 +15,18 @@ flowchart LR
   Operator -->|pinned SSH| Server
 ```
 
+## Proxy verification
+
+The Node server ships its HTML content security policy with each release. The MCP blob frame inherits this policy, so the script pin must match the bundled resource after an upgrade or rollback. Caddy [supplies a default header](https://caddyserver.com/docs/caddyfile/directives/header) for older releases only. Keep the legacy pin unchanged when updating the resource. The proxy excludes the model endpoint from compression and uses [automatic SSE flushing](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy#streaming) so disconnects can cancel upstream work.
+
+Before changing Caddy, run this check in the repository root on a machine with Caddy and Python 3. It starts a temporary loopback proxy with its own storage and admin disabled. It verifies both policies, prompt delivery of a small event and upstream cancellation. It leaves the running proxy alone.
+
+```bash
+python3 ops/check-proxy.py ops/Caddyfile
+```
+
+On the dedicated host, validate a staged configuration with `caddy validate --config Caddyfile --adapter caddyfile` before installing it at `/etc/caddy/Caddyfile` and running `systemctl reload caddy`. Apply the fallback before promoting the first release with a bundled CSP. Use the public release test to confirm exactly one policy and a working sandbox.
+
 ## Inventory and limits
 
 | Resource | Configuration |
