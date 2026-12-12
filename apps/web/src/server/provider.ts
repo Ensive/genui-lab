@@ -1,5 +1,6 @@
 import { analyzeTelemetry } from "@genui-lab/domain";
 import { CANONICAL_GENERATED_AT, TELEMETRY_DEMO_001 } from "@genui-lab/fixtures";
+import { z } from "zod";
 
 export type Provider = {
   endpoint: string;
@@ -42,6 +43,12 @@ function measurement(value: unknown, integer = true) {
     : null;
 }
 
+const choiceSchema = z.object({
+  index: z.literal(0).optional(),
+  delta: z.object({ role: z.literal("assistant").nullish(), content: z.string().nullish() }),
+  finish_reason: z.string().min(1).nullish(),
+});
+
 export async function* readCompletion(body: ReadableStream<Uint8Array>) {
   const decoder = new TextDecoder("utf-8", { fatal: true });
   const reader = body.getReader();
@@ -49,11 +56,8 @@ export async function* readCompletion(body: ReadableStream<Uint8Array>) {
   let bytes = 0;
   let contentLength = 0;
   let count = 0;
-  let usage = {
-    inputTokens: null as number | null,
-    outputTokens: null as number | null,
-    cost: null as number | null,
-  };
+  let hasText = false;
+  let finishReason: string | null = null;
   try {
     while (true) {
       const { done, value } = await reader.read();
@@ -64,31 +68,38 @@ export async function* readCompletion(body: ReadableStream<Uint8Array>) {
       const lines = buffer.split("\n");
       buffer = lines.pop() ?? "";
       for (const line of lines) {
-        if (!line.startsWith("data:")) continue;
+        if (!line.trim() || line.startsWith(":") || /^(id|retry|event):/.test(line)) continue;
+        if (!line.startsWith("data:")) throw new Error("Invalid stream field");
         const data = line.slice(5).trim();
         if (data === "[DONE]") {
-          if (!contentLength) throw new Error("Empty model response");
-          yield usage;
+          if (!hasText || finishReason !== "stop") throw new Error("Incomplete model response");
           return;
         }
         const frame = JSON.parse(data);
-        if (frame.error || !Array.isArray(frame.choices)) throw new Error("Invalid model response");
-        const choice = frame.choices[0];
-        if (choice?.finish_reason && choice.finish_reason !== "stop")
-          throw new Error("Incomplete model response");
-        const delta = choice?.delta?.content;
-        if (delta != null && typeof delta !== "string") throw new Error("Invalid model text");
-        if (delta) {
-          contentLength += delta.length;
-          if (contentLength > 4096 || ++count > 512) throw new Error("Output limit exceeded");
-          yield delta as string;
-        }
-        if (frame.usage)
-          usage = {
+        // Usage may accompany the last choice or arrive separately, even on a failed run.
+        if (frame?.usage != null) {
+          if (typeof frame.usage !== "object" || Array.isArray(frame.usage))
+            throw new Error("Invalid model usage");
+          yield {
             inputTokens: measurement(frame.usage.prompt_tokens),
             outputTokens: measurement(frame.usage.completion_tokens),
             cost: measurement(frame.usage.cost, false),
           };
+        }
+        if (frame?.error != null || !Array.isArray(frame?.choices))
+          throw new Error("Invalid model response");
+        if (frame.choices.length === 0 && frame.usage) continue;
+        if (finishReason !== null || frame.choices.length !== 1)
+          throw new Error("Unexpected model choice");
+        const choice = choiceSchema.parse(frame.choices[0]);
+        finishReason = choice.finish_reason ?? null;
+        const delta = choice.delta.content;
+        if (delta) {
+          contentLength += delta.length;
+          if (contentLength > 4096 || ++count > 512) throw new Error("Output limit exceeded");
+          if (delta.trim()) hasText = true;
+          yield delta;
+        }
       }
     }
   } finally {
