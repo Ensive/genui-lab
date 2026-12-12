@@ -21,6 +21,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { applyTheme, getInitialTheme } from "@/lib/theme";
 import { useTelemetryAgent } from "@/lib/useTelemetryAgent";
+import type { McpMountEvidence } from "@/mcp/resource";
 
 export function App() {
   const [theme, setTheme] = useState(getInitialTheme);
@@ -35,6 +36,7 @@ export function App() {
     start: number;
     intent: string;
   } | null>(null);
+  const [mount, setMount] = useState<McpMountEvidence | null>(null);
   const [renderMs, setRenderMs] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [running, setRunning] = useState(false);
@@ -43,9 +45,11 @@ export function App() {
   const run = last?.run ?? null;
   const selected = RENDER_MODES.find((m) => m.id === run?.request.renderMode);
   useEffect(() => applyTheme(theme), [theme]);
+  const focusDecision = useCallback((element: HTMLParagraphElement | null) => element?.focus(), []);
   const onCommit = useCallback((ms: number) => setRenderMs(ms), []);
   function clearRun() {
     setLast(null);
+    setMount(null);
     setError("");
     agent.reset();
     setRenderMs(null);
@@ -304,7 +308,13 @@ export function App() {
             typeof agent.sharedState === "object" &&
             agent.sharedState &&
             "classificationApproved" in agent.sharedState && (
-              <p role="status" className="m-4 text-sm">
+              <p
+                role="status"
+                data-testid="decision-status"
+                ref={focusDecision}
+                tabIndex={-1}
+                className="m-4 text-sm"
+              >
                 Classification {agent.sharedState.classificationApproved ? "approved" : "rejected"}.
                 Measured severity remains {last.run.domainResult?.status}.
               </p>
@@ -321,6 +331,7 @@ export function App() {
             </section>
           )}
           <ResultPanel
+            onMount={setMount}
             run={run}
             assistant={!!last?.assistant}
             start={last?.start ?? 0}
@@ -329,6 +340,7 @@ export function App() {
         </main>
         <aside className="lab-panel lab-inspector" aria-label="Run evidence">
           <Inspector
+            mount={mount}
             run={run}
             protocolEvents={agent.protocolEvents}
             sharedState={agent.sharedState}

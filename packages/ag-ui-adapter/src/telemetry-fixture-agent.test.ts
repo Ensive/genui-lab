@@ -2,6 +2,7 @@ import { EventType } from "@ag-ui/core";
 import { EventSchema } from "@ag-ui/core/schemas";
 import { analyzeTelemetry } from "@genui-lab/domain";
 import { CANONICAL_GENERATED_AT, TELEMETRY_DEMO_001 } from "@genui-lab/fixtures";
+import { firstValueFrom, toArray } from "rxjs";
 import { describe, expect, it } from "vitest";
 import {
   INTERRUPT_ID_CLASSIFY,
@@ -105,6 +106,38 @@ describe("TelemetryFixtureAgent", () => {
 });
 
 describe("classification decisions", () => {
+  it("binds a decision to the originating thread and a new run", async () => {
+    const agent = new TelemetryFixtureAgent({ fixture: TELEMETRY_DEMO_001 });
+    const first = await collectTypes(agent);
+    const start = EventSchema.parse(first.events[0]);
+    if (start.type !== EventType.RUN_STARTED || !start.input) throw new Error("Missing start");
+    const resume = [
+      {
+        interruptId: INTERRUPT_ID_CLASSIFY,
+        status: "resolved" as const,
+        payload: { approved: true },
+      },
+    ];
+    for (const change of [
+      { threadId: "foreign", runId: "r2" },
+      { runId: start.runId },
+      { parentRunId: "unrelated", runId: "r2" },
+    ]) {
+      const events = await firstValueFrom(
+        agent.run({ ...start.input, ...change, resume }).pipe(toArray()),
+      );
+      expect(events.map((e) => e.type)).toEqual(["RUN_STARTED", "RUN_ERROR"]);
+    }
+    const replacement = agent.run({ ...start.input, runId: "replacement" });
+    expect((await firstValueFrom(replacement.pipe(toArray()))).at(-1)?.type).toBe("RUN_ERROR");
+    // Creating unobserved streams must not change an outstanding decision.
+    agent.run({ ...start.input, runId: "unobserved" });
+    agent.run({ ...start.input, runId: "unused", resume });
+    const valid = await collectTypes(agent, resume);
+    expect(valid.events[0]).toMatchObject({ parentRunId: start.runId, threadId: start.threadId });
+    expect(valid.types.at(-1)).toBe("RUN_FINISHED");
+    expect(agent.state).toMatchObject({ classificationApproved: true });
+  });
   it("preserves the measured severity when an operator rejects classification", async () => {
     const agent = new TelemetryFixtureAgent({ fixture: TELEMETRY_DEMO_001 });
     await collectTypes(agent);

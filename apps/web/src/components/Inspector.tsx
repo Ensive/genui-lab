@@ -1,6 +1,7 @@
 import type { ExperimentRun, RouteDecision } from "@genui-lab/experiment-core";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
+import type { McpMountEvidence } from "@/mcp/resource";
 import { Badge } from "./ui/badge";
 
 type InspectorTab =
@@ -13,6 +14,7 @@ type InspectorTab =
   | "metrics";
 
 interface InspectorProps {
+  mount: McpMountEvidence | null;
   run: ExperimentRun | null;
   protocolEvents?: { id: string; event: { type: string } }[];
   sharedState?: unknown;
@@ -46,6 +48,7 @@ function JsonBlock({ value }: { value: unknown }) {
 }
 
 export function Inspector({
+  mount,
   run,
   protocolEvents = [],
   sharedState = null,
@@ -181,6 +184,15 @@ export function Inspector({
               Raw representation payload for mode{" "}
               <span className="font-mono">{run.representation?.mode ?? "—"}</span>
             </p>
+            {mount && run.representation?.mode === "mcp-app" && (
+              <div data-testid="mcp-host-evidence" className="space-y-1">
+                <p className="break-all font-mono text-xs">{mount.resource.uri}</p>
+                <details>
+                  <summary className="cursor-pointer text-sm">Host messages</summary>
+                  <JsonBlock value={mount} />
+                </details>
+              </div>
+            )}
             {run.representation ? (
               typeof run.representation.payload === "string" ? (
                 <pre className="overflow-auto rounded-md border border-[var(--color-line)] bg-[var(--color-panel-muted)] p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap">

@@ -1,7 +1,7 @@
 import { AbstractAgent, type AgentConfig } from "@ag-ui/client";
 import { type AgentCapabilities, type BaseEvent, EventType, type ResumeEntry } from "@ag-ui/core";
 import { analyzeTelemetry, type TelemetryAnalysis, type TelemetryFixture } from "@genui-lab/domain";
-import { of } from "rxjs";
+import { defer, of, tap } from "rxjs";
 import { z } from "zod";
 import {
   CLASSIFY_ANOMALY_TOOL,
@@ -38,6 +38,7 @@ type RunInput = Parameters<AbstractAgent["run"]>[0];
  */
 export class TelemetryFixtureAgent extends AbstractAgent {
   private readonly analysis: TelemetryAnalysis;
+  private pendingRun?: { threadId: string; runId: string };
 
   constructor(config: TelemetryFixtureAgentConfig) {
     const analysis =
@@ -73,11 +74,38 @@ export class TelemetryFixtureAgent extends AbstractAgent {
   }
 
   run(input: RunInput): ReturnType<AbstractAgent["run"]> {
-    const resume = input.resume ?? [];
-    if (resume.length > 0) {
-      return of(...this.buildResumeRunEvents(input, resume));
-    }
-    return of(...this.buildInterruptRunEvents(input));
+    // Only an emitted interrupt can establish a continuation. Creating or abandoning
+    // an observable must not consume a decision or replace its originating run.
+    return defer(() => {
+      const resume = input.resume ?? [];
+      if (resume.length > 0) return of(...this.buildResumeRunEvents(input, resume));
+      if (input.threadId !== this.threadId || this.pendingInterrupts.length > 0)
+        return of(...this.invalidRun(input));
+      return of(...this.buildInterruptRunEvents(input)).pipe(
+        tap((event) => {
+          if (event.type === EventType.RUN_FINISHED)
+            this.pendingRun = { threadId: input.threadId, runId: input.runId };
+        }),
+      );
+    });
+  }
+
+  private invalidRun(input: RunInput): BaseEvent[] {
+    return [
+      {
+        type: EventType.RUN_STARTED,
+        threadId: input.threadId,
+        runId: input.runId,
+        protocolVersion: "1.0",
+        input,
+        timestamp: 1,
+      },
+      {
+        type: EventType.RUN_ERROR,
+        message: `Invalid run or classification response for ${INTERRUPT_ID_CLASSIFY}`,
+        timestamp: 2,
+      },
+    ];
   }
 
   private buildInterruptRunEvents(input: RunInput): BaseEvent[] {
@@ -153,26 +181,19 @@ export class TelemetryFixtureAgent extends AbstractAgent {
     const response = ClassificationResponse.safeParse(resume);
     if (
       !response.success ||
+      !this.pendingRun ||
+      input.threadId !== this.pendingRun.threadId ||
+      input.threadId !== this.threadId ||
+      input.runId === this.pendingRun.runId ||
+      (input.parentRunId !== undefined && input.parentRunId !== this.pendingRun.runId) ||
       this.pendingInterrupts.length !== 1 ||
       this.pendingInterrupts[0]?.id !== INTERRUPT_ID_CLASSIFY
     ) {
-      return [
-        {
-          type: EventType.RUN_STARTED,
-          threadId: input.threadId,
-          runId: input.runId,
-          protocolVersion: "1.0",
-          input,
-          timestamp: 1,
-        },
-        {
-          type: EventType.RUN_ERROR,
-          message: `Invalid or unexpected classification response for ${INTERRUPT_ID_CLASSIFY}`,
-          timestamp: 2,
-        },
-      ];
+      return this.invalidRun(input);
     }
 
+    const parentRunId = this.pendingRun.runId;
+    this.pendingRun = undefined;
     const [entry] = response.data;
     const { approved } = entry.payload;
 
@@ -195,7 +216,7 @@ export class TelemetryFixtureAgent extends AbstractAgent {
         threadId: input.threadId,
         runId: input.runId,
         protocolVersion: "1.0",
-        parentRunId: input.parentRunId,
+        parentRunId,
         input,
         timestamp: 1,
       },

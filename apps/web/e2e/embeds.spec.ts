@@ -34,8 +34,25 @@ test("MCP App is isolated and filters the host's analysis without mutating it", 
   await page.getByRole("tab", { name: "Representation" }).click();
   await expect(page.getByTestId("inspector-representation")).toContainText("mcp-app");
   await expect(page.getByTestId("inspector-representation")).toContainText("59.1");
+  const host = page.getByTestId("mcp-host-evidence");
+  await expect(host).toContainText("ui://genui-lab/telemetry.html");
+  await host.getByText("Host messages").click();
+  const evidence = JSON.parse((await host.locator("pre").textContent()) ?? "");
+  expect(evidence.resource.mimeType).toBe("text/html;profile=mcp-app");
+  expect(evidence.sandbox).toBe("allow-scripts");
+  expect(evidence.messages).toMatchObject([
+    { method: "ui/initialize" },
+    { result: { hostContext: { toolInfo: { tool: { name: "explore_telemetry" } } } } },
+    { method: "ui/notifications/initialized" },
+    { method: "ui/notifications/tool-input", params: { arguments: { vehicleId: "DEMO-001" } } },
+    {
+      method: "ui/notifications/tool-result",
+      params: { structuredContent: { status: "critical" } },
+    },
+  ]);
   await page.getByRole("radio", { name: /Tool UI/i }).check();
   await page.getByTestId("run-experiment").click();
+  await expect(host).toHaveCount(0);
   await expect(iframe).toHaveCount(0);
   await expect(page.getByTestId("tool-ui-alert")).toContainText("59.1");
 });

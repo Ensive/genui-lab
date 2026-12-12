@@ -8,6 +8,12 @@ export const resource = {
   _meta: { ui: { csp: { connectDomains: [], resourceDomains: [], frameDomains: [] } } },
 } as const;
 
+export interface McpMountEvidence {
+  resource: Omit<typeof resource, "text">;
+  sandbox: string;
+  messages: readonly object[];
+}
+
 export const tool = {
   name: "explore_telemetry",
   description: "Inspect the synthetic battery anomaly and surrounding samples.",

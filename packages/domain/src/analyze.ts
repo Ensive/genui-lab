@@ -52,6 +52,11 @@ function round(value: number, digits = 1): number {
   return Math.round(value * factor) / factor;
 }
 
+function temperatureStatus(value: number, min: number, max: number) {
+  const excursion = Math.max(value - max, min - value);
+  return excursion > 10 ? "critical" : excursion > 0 ? "warning" : "normal";
+}
+
 /**
  * Detect contiguous intervals where battery temperature is outside the normal band.
  * An excursion over 10 °C beyond either limit is critical.
@@ -69,12 +74,13 @@ export function detectBatteryTemperatureAnomalies(
   function flush() {
     if (!active) return;
     const { start, end, high, extreme } = active;
-    const excursion = high ? extreme - normalMaxC : normalMinC - extreme;
+    const severity = temperatureStatus(extreme, normalMinC, normalMaxC);
+    if (severity === "normal") throw new Error("Expected out-of-band temperature");
     const direction = high ? "above" : "below";
     anomalies.push({
       id: `alert:temperature-${direction}-${Date.parse(start)}`,
       signal: "batteryTemperatureC",
-      severity: excursion > 10 ? "critical" : "warning",
+      severity,
       start,
       end,
       peakValue: round(extreme),
@@ -89,6 +95,7 @@ export function detectBatteryTemperatureAnomalies(
     if (!Number.isFinite(time) || time <= previous)
       throw new Error("Expected strictly increasing timestamps");
     previous = time;
+    if (!Number.isFinite(value)) throw new Error("Expected finite temperature");
     const high = value > normalMaxC;
     if (!high && value >= normalMinC) {
       flush();
@@ -109,8 +116,7 @@ function buildMetrics(samples: TelemetrySample[], min: number, max: number): Met
   const soc = sampleValues(samples, "stateOfChargePct");
   const peakBattery = maxOf(batteryTemps);
   function tone(value: number) {
-    const excursion = Math.max(value - max, min - value);
-    return excursion > 10 ? "critical" : excursion > 0 ? "warning" : "normal";
+    return temperatureStatus(value, min, max);
   }
   return [
     {

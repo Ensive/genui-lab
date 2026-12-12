@@ -60,6 +60,32 @@ const FIXTURE: TelemetryFixture = {
 };
 
 describe("detectBatteryTemperatureAnomalies", () => {
+  it.each([
+    [18, "warning"],
+    [17.9, "critical"],
+    [52, "warning"],
+    [52.1, "critical"],
+  ] as const)("keeps metric and anomaly severity consistent at %s °C", (temperature, severity) => {
+    const samples = FIXTURE.samples.map((sample) => ({
+      ...sample,
+      batteryTemperatureC: temperature,
+    }));
+    const result = analyzeTelemetry({ ...FIXTURE, samples });
+    expect(result.status).toBe(severity);
+    expect(result.anomalies[0]?.severity).toBe(severity);
+    expect(
+      result.metrics.filter((m) => m.id.startsWith("metric:battery-temp-")).map((m) => m.status),
+    ).toEqual([severity, severity, severity]);
+  });
+
+  it("rejects non-finite readings at the standalone detector boundary", () => {
+    const samples = FIXTURE.samples.map((sample) => ({
+      ...sample,
+      batteryTemperatureC: Number.NaN,
+    }));
+    expect(() => detectBatteryTemperatureAnomalies(samples)).toThrow("finite temperature");
+  });
+
   it("detects the elevated interval with stable semantic IDs", () => {
     const anomalies = detectBatteryTemperatureAnomalies(FIXTURE.samples);
     expect(anomalies).toHaveLength(1);

@@ -50,7 +50,9 @@ test.describe("GenUI Lab vertical slice", () => {
       "classificationApproved",
     );
 
-    await page.getByTestId("ag-ui-approve").click();
+    await page.getByTestId("ag-ui-approve").press("Enter");
+    await expect(page.getByTestId("decision-status")).toBeFocused();
+    await expect(page.getByTestId("decision-status")).toContainText("critical");
     await expect(page.getByTestId("ag-ui-interrupt")).toHaveCount(0);
     await page.getByRole("tab", { name: "Shared state" }).click();
     await expect(page.getByTestId("inspector-shared-state")).toContainText(
@@ -63,7 +65,9 @@ test.describe("GenUI Lab vertical slice", () => {
     await page.goto("/");
     await page.getByTestId("run-experiment").click();
     await expect(page.getByTestId("ag-ui-interrupt")).toBeVisible();
-    await page.getByTestId("ag-ui-reject").click();
+    await page.getByTestId("ag-ui-reject").press("Enter");
+    await expect(page.getByTestId("decision-status")).toBeFocused();
+    await expect(page.getByTestId("decision-status")).toContainText("critical");
     await expect(page.getByTestId("ag-ui-interrupt")).toHaveCount(0);
     await page.getByRole("tab", { name: "Shared state" }).click();
     await expect(page.getByTestId("inspector-shared-state")).toContainText(

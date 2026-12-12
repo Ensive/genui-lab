@@ -1,6 +1,7 @@
 import type { ExperimentRun } from "@genui-lab/experiment-core";
 import type { ToolUiRepresentation } from "@genui-lab/ui-contract";
 import { Component, lazy, type ReactNode, Suspense, useLayoutEffect } from "react";
+import type { McpMountEvidence } from "@/mcp/resource";
 
 const Markdown = lazy(async () => ({
   default: (await import("./renderers/MarkdownRenderer")).MarkdownRenderer,
@@ -42,7 +43,9 @@ export function ResultPanel({
   assistant,
   start,
   onCommit,
+  onMount,
 }: {
+  onMount: (mount: McpMountEvidence) => void;
   run: ExperimentRun | null;
   assistant: boolean;
   start: number;
@@ -87,7 +90,7 @@ export function ResultPanel({
           ) : mode === "tool-ui" ? (
             <ToolView representation={payload as ToolUiRepresentation} />
           ) : mode === "mcp-app" ? (
-            <Explorer representation={payload} />
+            <Explorer representation={payload} onMount={onMount} />
           ) : (
             <Declarative representation={payload} />
           )}

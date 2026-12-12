@@ -1,17 +1,24 @@
 import { TelemetryAnalysisSchema } from "@genui-lab/domain";
 import { useEffect, useRef, useState } from "react";
-import { resource, tool, toolResult } from "../../mcp/resource";
+import { type McpMountEvidence, resource, tool, toolResult } from "../../mcp/resource";
 
 const protocolVersion = "2026-01-26";
 const theme = () => (document.documentElement.classList.contains("dark") ? "dark" : "light");
 
-export function McpExplorer({ representation }: { representation: unknown }) {
+export function McpExplorer({
+  representation,
+  onMount,
+}: {
+  representation: unknown;
+  onMount: (mount: McpMountEvidence) => void;
+}) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [phase, setPhase] = useState<"opening" | "ready" | "failed">("opening");
 
   useEffect(() => {
     const element = frame.current;
     if (!element) return;
+    const sandbox = element.sandbox.value;
     const parsed = TelemetryAnalysisSchema.safeParse(
       representation &&
         typeof representation === "object" &&
@@ -35,8 +42,12 @@ export function McpExplorer({ representation }: { representation: unknown }) {
       setPhase("failed");
     }, 8000);
     // An opaque-origin sandbox can only receive postMessage with "*" as its target origin.
-    const send = (payload: object) =>
-      element.contentWindow?.postMessage({ jsonrpc: "2.0", ...payload }, "*");
+    const messages: object[] = [];
+    const send = (payload: object) => {
+      const envelope = { jsonrpc: "2.0", ...payload };
+      element.contentWindow?.postMessage(envelope, "*");
+      if (state !== "ready") messages.push(envelope);
+    };
     const observeTheme = new MutationObserver(() => {
       if (state === "ready")
         send({ method: "ui/notifications/host-context-changed", params: { theme: theme() } });
@@ -57,6 +68,7 @@ export function McpExplorer({ representation }: { representation: unknown }) {
         message.params?.protocolVersion === protocolVersion &&
         message.params?.appInfo?.name === "telemetry-explorer"
       ) {
+        messages.push(message);
         state = "negotiating";
         send({
           id: message.id,
@@ -72,12 +84,18 @@ export function McpExplorer({ representation }: { representation: unknown }) {
         message.method === "ui/notifications/initialized" &&
         message.id === undefined
       ) {
-        state = "ready";
+        messages.push(message);
         send({
           method: "ui/notifications/tool-input",
           params: { arguments: { vehicleId: telemetry.vehicleId } },
         });
         send({ method: "ui/notifications/tool-result", params: toolResult(telemetry) });
+        state = "ready";
+        onMount({
+          resource: { uri: resource.uri, mimeType: resource.mimeType, _meta: resource._meta },
+          sandbox,
+          messages,
+        });
         window.clearTimeout(timeout);
         observeTheme.observe(document.documentElement, {
           attributes: true,
@@ -94,7 +112,7 @@ export function McpExplorer({ representation }: { representation: unknown }) {
       window.removeEventListener("message", receive);
       URL.revokeObjectURL(url);
     };
-  }, [representation]);
+  }, [representation, onMount]);
 
   return (
     <section aria-label="MCP App" data-testid="mcp-explorer">
