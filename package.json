@@ -12,7 +12,9 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r --workspace-concurrency=1 --filter \"./packages/**\" test && pnpm --filter @genui-lab/web test",
     "test:e2e": "pnpm --filter @genui-lab/web test:e2e",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "evals": "pnpm --filter @genui-lab/web exec vitest run --config vitest.evals.ts",
+    "release": "pnpm build && pnpm --filter @genui-lab/web build:server"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",

@@ -1,82 +1,97 @@
 import type { ExperimentRun } from "@genui-lab/experiment-core";
 import type { ToolUiRepresentation } from "@genui-lab/ui-contract";
-import { useEffect, useRef } from "react";
+import { Component, lazy, type ReactNode, Suspense, useLayoutEffect } from "react";
 import { MarkdownRenderer } from "./renderers/MarkdownRenderer";
-import { ToolUiRenderer } from "./renderers/ToolUiRenderer";
 
-interface ResultPanelProps {
-  run: ExperimentRun | null;
-  onRenderCommitted: (startedAt: number, finishedAt: number) => void;
+const Tool = lazy(async () => ({
+  default: (await import("./renderers/ToolUiRenderer")).ToolUiRenderer,
+}));
+const Assistant = lazy(async () => ({
+  default: (await import("./renderers/AssistantEmbed")).AssistantEmbed,
+}));
+const Declarative = lazy(async () => ({
+  default: (await import("./renderers/DeclarativeRenderer")).DeclarativeRenderer,
+}));
+const Explorer = lazy(async () => ({
+  default: (await import("./renderers/McpExplorer")).McpExplorer,
+}));
+
+class RendererBoundary extends Component<{ children: ReactNode }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? (
+      <p role="alert">This view failed to render. Inspect the payload or run another view.</p>
+    ) : (
+      this.props.children
+    );
+  }
 }
-
-export function ResultPanel({ run, onRenderCommitted }: ResultPanelProps) {
-  if (!run) {
-    return (
-      <div className="flex h-full items-center justify-center p-6 text-sm text-[var(--color-ink-muted)]">
-        Result pane waits for a completed run.
-      </div>
-    );
-  }
-
-  if (run.status === "error") {
-    return (
-      <div className="p-6 text-sm text-[var(--color-critical)]" role="alert">
-        {run.error ?? "Experiment failed."}
-      </div>
-    );
-  }
-
-  if (!run.representation) {
-    return (
-      <div className="p-6 text-sm text-[var(--color-ink-muted)]">No representation produced.</div>
-    );
-  }
-
-  return (
-    <ResultMount
-      key={run.id + run.request.renderMode}
-      run={run}
-      onRenderCommitted={onRenderCommitted}
-    />
-  );
+function Committed({ start, onCommit }: { start: number; onCommit: (ms: number) => void }) {
+  useLayoutEffect(() => {
+    onCommit(performance.now() - start);
+  }, [onCommit, start]);
+  return null;
 }
-
-function ResultMount({
+export function ResultPanel({
   run,
-  onRenderCommitted,
+  assistant,
+  start,
+  onCommit,
 }: {
-  run: ExperimentRun;
-  onRenderCommitted: (startedAt: number, finishedAt: number) => void;
+  run: ExperimentRun | null;
+  assistant: boolean;
+  start: number;
+  onCommit: (ms: number) => void;
 }) {
-  const startedAtRef = useRef(performance.now());
-
-  useEffect(() => {
-    const startedAt = startedAtRef.current;
-    const frame = requestAnimationFrame(() => {
-      onRenderCommitted(startedAt, performance.now());
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [onRenderCommitted]);
-
-  if (run.representation?.mode === "markdown" && typeof run.representation.payload === "string") {
+  if (!run)
     return (
-      <div className="p-5">
-        <MarkdownRenderer markdown={run.representation.payload} />
+      <div className="mx-auto max-w-md space-y-3 px-6 py-14 text-center">
+        <svg
+          className="mx-auto h-16 w-40 text-[var(--color-accent)]"
+          viewBox="0 0 160 64"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+        >
+          <rect x="2" y="6" width="43" height="52" rx="4" />
+          <path d="M10 19h27m-27 8h19m-19 8h24m-24 8h16M53 32h17m-5-5 5 5-5 5" />
+          <rect x="78" y="6" width="80" height="52" rx="4" />
+          <path d="M88 46h60M88 17v29m4-8 12-6 10 2 8-14 12 1 11 11" strokeWidth="1.7" />
+        </svg>
+        <h3 className="font-semibold">One task, six ways to present it</h3>
+        <p className="text-sm leading-relaxed text-[var(--color-ink-muted)]">
+          Choose a representation and run the experiment. Inspect the data, payload and events, then
+          switch views to compare.
+        </p>
       </div>
     );
-  }
-
-  if (run.representation?.mode === "tool-ui") {
+  if (run.status === "error" || !run.representation || !run.domainResult)
     return (
-      <div className="p-5">
-        <ToolUiRenderer representation={run.representation.payload as ToolUiRepresentation} />
-      </div>
+      <p className="p-5" role="alert">
+        {run.error ?? "No result was produced."}
+      </p>
     );
-  }
-
+  const { mode, payload } = run.representation;
+  const ToolView = assistant ? Assistant : Tool;
   return (
-    <div className="p-6 text-sm text-[var(--color-ink-muted)]">
-      Renderer for mode <code>{run.representation?.mode}</code> is not implemented.
+    <div className="min-w-0 p-4 sm:p-5">
+      <RendererBoundary key={run.id}>
+        <Suspense fallback={<p role="status">Loading renderer…</p>}>
+          {mode === "markdown" ? (
+            <MarkdownRenderer markdown={String(payload)} />
+          ) : mode === "tool-ui" ? (
+            <ToolView representation={payload as ToolUiRepresentation} />
+          ) : mode === "mcp-app" ? (
+            <Explorer analysis={run.domainResult} />
+          ) : (
+            <Declarative representation={payload} />
+          )}
+          <Committed start={start} onCommit={onCommit} />
+        </Suspense>
+      </RendererBoundary>
     </div>
   );
 }

@@ -1,0 +1,91 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+test("routes locally, preserves the task and reports ambiguous intent", async ({ page }) => {
+  await page.goto("/");
+  for (const strategy of ["rules", "classifier"]) {
+    await page.getByLabel("Routing", { exact: true }).selectOption(strategy);
+    await page.getByLabel("Presentation intent", { exact: false }).fill("Chart the battery trend");
+    await page.getByTestId("run-experiment").click();
+    await expect(page.getByTestId("tool-ui-result")).toBeVisible();
+    await expect(page.getByTestId("route-decision")).toContainText(`${strategy} → tool-ui`);
+    await page.getByLabel("Presentation intent", { exact: false }).fill("?");
+    await page.getByTestId("run-experiment").click();
+    await expect(page.getByTestId("route-decision")).toContainText("Ambiguous");
+    await expect(page.getByTestId("markdown-result")).toContainText("59.1");
+  }
+});
+
+test("supports keyboard selection and inspection with an accessible Tool UI", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("radio", { name: "Markdown", exact: true }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("radio", { name: "Tool UI", exact: true })).toBeChecked();
+  await page.getByTestId("run-experiment").press("Enter");
+  await expect(page.getByTestId("tool-ui-result")).toBeVisible();
+  await page.getByRole("tab", { name: "Run", exact: true }).press("ArrowRight");
+  await expect(page.getByRole("tab", { name: "Domain result" })).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByTestId("inspector-representation")).toContainText("tool-ui");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("tabpanel")).toBeFocused();
+  expect(await page.getByRole("tabpanel").evaluate((e) => e.clientHeight < e.scrollHeight)).toBe(
+    true,
+  );
+  for (const theme of ["light", "dark"]) {
+    const toggle = page.getByRole("button", { name: `Switch to ${theme} theme` });
+    if (await toggle.count()) await toggle.click();
+    const result = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    expect(
+      result.violations.map((v) => [v.id, v.nodes.map((n) => [n.target, n.failureSummary])]),
+    ).toEqual([]);
+  }
+});
+
+for (const width of [390, 1280]) {
+  test(`all modes stay within a ${width}px viewport and preserve analysis`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/");
+    const radios = page.getByRole("radio");
+    await expect(radios).toHaveCount(6);
+    let baseline: string | null = null;
+    for (const option of await radios.all()) {
+      await option.check();
+      await page.getByTestId("run-experiment").click();
+      await page.getByRole("tab", { name: "Domain result" }).click();
+      const analysis = await page.getByTestId("inspector-domain").textContent();
+      baseline ??= analysis;
+      expect(analysis).toEqual(baseline);
+      await page.getByRole("tab", { name: "Timing" }).click();
+      await expect(page.getByTestId("inspector-metrics")).not.toContainText("not measured");
+      await expect(page.getByRole("alert")).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        width,
+      );
+    }
+    expect(errors).toEqual([]);
+  });
+}
+
+test("opt-in real model emits AG-UI text while the measured domain stays inspectable", async ({
+  page,
+}) => {
+  test.skip(process.env.GENUI_LIVE !== "1", "Explicit live flag required");
+  test.setTimeout(90000);
+  await page.goto("/");
+  await expect(page.locator("option[value=live]")).toBeEnabled();
+  await page.getByLabel("AG-UI source").selectOption("live");
+  await page.getByTestId("run-experiment").click();
+  await page.getByRole("tab", { name: "Protocol" }).click();
+  const events = page.getByTestId("inspector-protocol");
+  await expect(events).toContainText("TEXT_MESSAGE_CONTENT", { timeout: 60000 });
+  await expect(events).toContainText("RUN_FINISHED", { timeout: 60000 });
+  await expect(page.getByTestId("live-commentary")).not.toContainText("Waiting for");
+  await expect(page.getByTestId("markdown-result")).toContainText("59.1");
+  await expect(page.getByTestId("ag-ui-interrupt")).toHaveCount(0);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});

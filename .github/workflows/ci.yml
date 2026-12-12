@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -43,10 +47,65 @@ jobs:
         run: pnpm test
 
       - name: Build
-        run: pnpm build
+        run: pnpm release
 
       - name: Install Playwright Chromium
         run: pnpm --filter @genui-lab/web exec playwright install --with-deps chromium
 
-      - name: End-to-end tests
-        run: pnpm test:e2e
+      - name: Exercise the built server and browser with no provider credentials
+        run: |
+          node apps/web/dist/server.mjs &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          curl --retry 8 --retry-connrefused --fail http://127.0.0.1:8080/healthz
+          GENUI_BASE_URL=http://127.0.0.1:8080 pnpm test:e2e
+
+      - name: Package the tested release
+        if: github.event_name == 'push'
+        run: |
+          tar -czf release.tar.gz apps/web/dist
+          sha256sum release.tar.gz > release.sha256
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push'
+        with:
+          name: genui-${{ github.sha }}
+          path: |
+            release.tar.gz
+            release.sha256
+          retention-days: 14
+
+  deterministic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.14.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm evals
+
+  live:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.14.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @genui-lab/web exec playwright install --with-deps chromium
+      - name: Verify the deployed model stream
+        run: pnpm --filter @genui-lab/web exec playwright test -g 'opt-in real model'
+        env:
+          GENUI_LIVE: "1"
+          GENUI_BASE_URL: https://genui.ensive.dev

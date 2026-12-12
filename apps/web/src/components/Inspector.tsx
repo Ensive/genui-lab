@@ -1,4 +1,4 @@
-import type { ExperimentRun } from "@genui-lab/experiment-core";
+import type { ExperimentRun, RouteDecision } from "@genui-lab/experiment-core";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
 import { Badge } from "./ui/badge";
@@ -16,8 +16,15 @@ interface InspectorProps {
   run: ExperimentRun | null;
   protocolEvents?: unknown[];
   sharedState?: unknown;
-  renderStartedAt?: number | null;
-  renderFinishedAt?: number | null;
+  route?: RouteDecision;
+  intent?: string;
+  renderMs: number | null;
+  usage: {
+    inputTokens: number | null;
+    outputTokens: number | null;
+    cost: number | null;
+    ttftMs: number | null;
+  };
 }
 
 const TABS: { id: InspectorTab; label: string }[] = [
@@ -42,8 +49,10 @@ export function Inspector({
   run,
   protocolEvents = [],
   sharedState = null,
-  renderStartedAt,
-  renderFinishedAt,
+  route,
+  intent,
+  renderMs,
+  usage,
 }: InspectorProps) {
   const [tab, setTab] = useState<InspectorTab>("run");
 
@@ -59,6 +68,27 @@ export function Inspector({
               key={item.id}
               type="button"
               role="tab"
+              id={`tab-${item.id}`}
+              tabIndex={tab === item.id ? 0 : -1}
+              aria-controls="inspector-panel"
+              onKeyDown={(e) => {
+                const index = TABS.findIndex((t) => t.id === item.id);
+                const next = (
+                  {
+                    ArrowLeft: index - 1,
+                    ArrowRight: index + 1,
+                    Home: 0,
+                    End: TABS.length - 1,
+                  } as Record<string, number>
+                )[e.key];
+                if (next === undefined) return;
+                e.preventDefault();
+                const target = TABS[(next + TABS.length) % TABS.length];
+                if (target) {
+                  setTab(target.id);
+                  document.getElementById(`tab-${target.id}`)?.focus();
+                }
+              }}
               aria-selected={tab === item.id}
               onClick={() => setTab(item.id)}
               className={cn(
@@ -74,11 +104,19 @@ export function Inspector({
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-auto p-3" role="tabpanel">
+      <div
+        className="min-h-0 flex-1 overflow-auto p-3"
+        role="tabpanel"
+        id="inspector-panel"
+        aria-labelledby={`tab-${tab}`}
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: keyboard users need to scroll this tab panel.
+        tabIndex={0}
+        key={tab}
+      >
         {!run && tab !== "protocol" && tab !== "shared-state" ? (
           <p className="text-sm text-[var(--color-ink-muted)]">
             Run an experiment to populate run metadata, domain result, representation, lab
-            lifecycle, and timing. Protocol tabs fill when the simulated AG-UI agent runs.
+            lifecycle, and timing. Use the Protocol tab to follow the selected agent.
           </p>
         ) : tab === "run" && run ? (
           <dl className="space-y-3 text-sm" data-testid="inspector-run">
@@ -113,6 +151,24 @@ export function Inspector({
             <div>
               <dt className="text-xs text-[var(--color-ink-muted)]">Duration</dt>
               <dd className="font-mono">{run.durationMs?.toFixed(2) ?? "—"} ms</dd>
+            </div>
+            {route && (
+              <div data-testid="route-decision">
+                <dt className="lab-label">Routing decision</dt>
+                <dd>
+                  {route.strategy} → {route.selected}
+                </dd>
+                {intent && <dd className="my-1 italic">{intent}</dd>}
+                <dd>{route.reason}</dd>
+                <dd className="font-mono text-xs">{route.elapsedMs.toFixed(2)} ms</dd>
+                {route.confidence !== null && (
+                  <dd>Uncalibrated probability {route.confidence.toFixed(3)}</dd>
+                )}
+              </div>
+            )}
+            <div>
+              <dt className="lab-label">Payload size</dt>
+              <dd>{run.representation?.byteLength ?? "—"} bytes</dd>
             </div>
           </dl>
         ) : tab === "domain" && run ? (
@@ -219,34 +275,34 @@ export function Inspector({
               </div>
               <div>
                 <dt className="text-xs text-[var(--color-ink-muted)]">
-                  render paint (host UI, best-effort)
+                  Host commit including lazy loading
                 </dt>
                 <dd className="font-mono">
-                  {renderStartedAt != null && renderFinishedAt != null
-                    ? `${(renderFinishedAt - renderStartedAt).toFixed(2)} ms`
-                    : "not measured"}
+                  {renderMs === null ? "not measured" : `${renderMs.toFixed(2)} ms`}
                 </dd>
               </div>
             </dl>
             <div className="rounded-md border border-dashed border-[var(--color-line)] p-3 text-xs leading-relaxed text-[var(--color-ink-muted)]">
               <p className="font-medium text-[var(--color-ink)]">Measurement notes</p>
-              <ul className="mt-2 list-disc space-y-1 pl-4">
-                <li>
-                  Lab timing metrics are honest local work only. AG-UI fixture does not invent TTFT
-                  or token counts.
-                </li>
-                <li>
-                  Placeholders stay null until real instrumentation exists — never invent values.
-                </li>
-              </ul>
-              <dl className="mt-3 grid grid-cols-2 gap-2 font-mono text-[10px]">
-                <div>ttftMs: null</div>
-                <div>ttfcMs: null</div>
-                <div>ttiMs: null</div>
-                <div>ttcMs: null</div>
-                <div>inputTokens: null</div>
-                <div>outputTokens: null</div>
-                <div>costUsd: null</div>
+              <p className="mt-1">
+                Host time ends at the React commit. Inner frames and browser paint may finish later.
+                Missing provider values remain null.
+              </p>
+              <dl className="mt-3 space-y-2 font-mono text-xs">
+                {Object.entries({
+                  ttftMs: usage.ttftMs,
+                  inputTokens: usage.inputTokens,
+                  outputTokens: usage.outputTokens,
+                  costUsd: usage.cost,
+                  ttfcMs: null,
+                  ttiMs: null,
+                  ttcMs: null,
+                }).map(([label, value]) => (
+                  <div key={label} className="flex justify-between">
+                    <dt>{label}</dt>
+                    <dd>{value ?? "null"}</dd>
+                  </div>
+                ))}
               </dl>
             </div>
           </div>

@@ -1,0 +1,19 @@
+[Unit]
+Description=GenUI Lab HTTP and streaming agent
+After=network.target genui-model.service
+[Service]
+User=genui
+WorkingDirectory=/srv/genui/current
+EnvironmentFile=/etc/genui/runtime.env
+ExecStart=/opt/node/bin/node apps/web/dist/server.mjs
+Restart=always
+RestartSec=3
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+PrivateDevices=true
+RestrictSUIDSGID=true
+MemoryMax=300M
+[Install]
+WantedBy=multi-user.target

@@ -1,222 +1,337 @@
-import type { BaseEvent, Interrupt } from "@ag-ui/core";
-import { INTERRUPT_ID_CLASSIFY, TelemetryFixtureAgent } from "@genui-lab/ag-ui-adapter";
-import type { ExperimentRun, RenderMode } from "@genui-lab/experiment-core";
-import { runExperiment } from "@genui-lab/experiment-core";
+import {
+  type ExperimentRun,
+  RENDER_MODES,
+  type RenderMode,
+  type RouteDecision,
+  routeIntent,
+  runExperiment,
+  type Strategy,
+} from "@genui-lab/experiment-core";
 import {
   CANONICAL_EXPERIMENT_ID,
   CANONICAL_GENERATED_AT,
   CANONICAL_TASK,
   TELEMETRY_DEMO_001,
 } from "@genui-lab/fixtures";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Inspector } from "@/components/Inspector";
 import { ModeSelector } from "@/components/ModeSelector";
 import { ResultPanel } from "@/components/ResultPanel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { applyTheme, getInitialTheme, type ThemeMode } from "@/lib/theme";
+import { applyTheme, getInitialTheme } from "@/lib/theme";
+import { useTelemetryAgent } from "@/lib/useTelemetryAgent";
 
 export function App() {
+  const [theme, setTheme] = useState(getInitialTheme);
   const [mode, setMode] = useState<RenderMode>("markdown");
-  const [run, setRun] = useState<ExperimentRun | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [theme, setTheme] = useState<ThemeMode>(() => getInitialTheme());
-  const [renderStartedAt, setRenderStartedAt] = useState<number | null>(null);
-  const [renderFinishedAt, setRenderFinishedAt] = useState<number | null>(null);
-  const [protocolEvents, setProtocolEvents] = useState<BaseEvent[]>([]);
-  const [sharedState, setSharedState] = useState<unknown>(null);
-  const [pendingInterrupt, setPendingInterrupt] = useState<Interrupt | null>(null);
-  const agentRef = useRef<TelemetryFixtureAgent | null>(null);
-
-  useEffect(() => {
-    applyTheme(theme);
-  }, [theme]);
-
-  const onRenderCommitted = useCallback((startedAt: number, finishedAt: number) => {
-    setRenderStartedAt(startedAt);
-    setRenderFinishedAt(finishedAt);
-  }, []);
-
-  async function handleRun() {
-    setBusy(true);
-    setRenderStartedAt(null);
-    setRenderFinishedAt(null);
-    setProtocolEvents([]);
-    setSharedState(null);
-    setPendingInterrupt(null);
+  const [strategy, setStrategy] = useState<Strategy>("manual");
+  const [intent, setIntent] = useState("Plot battery vs ambient readings");
+  const [assistant, setAssistant] = useState(false);
+  const [last, setLast] = useState<{
+    run: ExperimentRun;
+    route: RouteDecision;
+    assistant: boolean;
+    start: number;
+    intent: string;
+  } | null>(null);
+  const [renderMs, setRenderMs] = useState<number | null>(null);
+  const [error, setError] = useState("");
+  const [running, setRunning] = useState(false);
+  const agent = useTelemetryAgent();
+  const busy = running || agent.busy;
+  const run = last?.run ?? null;
+  const selected = RENDER_MODES.find((m) => m.id === run?.request.renderMode);
+  useEffect(() => applyTheme(theme), [theme]);
+  const onCommit = useCallback((ms: number) => setRenderMs(ms), []);
+  function clearRun() {
+    setLast(null);
+    setError("");
+    agent.reset();
+    setRenderMs(null);
+  }
+  async function start() {
+    if (busy) return;
+    clearRun();
+    setRunning(true);
     try {
+      const route = routeIntent(strategy, intent, mode);
       const next = await runExperiment(
         {
           experimentId: CANONICAL_EXPERIMENT_ID,
           task: CANONICAL_TASK,
-          renderMode: mode,
+          renderMode: route.selected,
           vehicleId: TELEMETRY_DEMO_001.vehicleId,
         },
-        {
-          fixture: TELEMETRY_DEMO_001,
-          generatedAt: CANONICAL_GENERATED_AT,
-        },
+        { fixture: TELEMETRY_DEMO_001, generatedAt: CANONICAL_GENERATED_AT },
       );
-      setRun(next);
-
-      const agent = new TelemetryFixtureAgent({
-        fixture: TELEMETRY_DEMO_001,
-        generatedAt: CANONICAL_GENERATED_AT,
-        analysis: next.domainResult,
-        threadId: "thread:telemetry-001",
+      setLast({
+        run: next,
+        route,
+        assistant: strategy === "manual" && assistant && route.selected === "tool-ui",
+        start: performance.now(),
+        intent: strategy === "manual" ? "" : intent,
       });
-      agentRef.current = agent;
-
-      const collected: BaseEvent[] = [];
-      await agent.runAgent(
-        {},
-        {
-          onEvent: ({ event }) => {
-            collected.push(event);
-          },
-        },
-      );
-      setProtocolEvents([...collected]);
-      setSharedState(agent.state);
-      setPendingInterrupt(agent.pendingInterrupts[0] ?? null);
+      if (next.domainResult) await agent.run(next.domainResult);
+    } catch {
+      setError("Experiment interrupted. Choose a view and try again.");
     } finally {
-      setBusy(false);
+      setRunning(false);
     }
   }
-
-  async function resolveInterrupt(approved: boolean) {
-    const agent = agentRef.current;
-    const interrupt = pendingInterrupt;
-    if (!agent || !interrupt) {
-      return;
-    }
-    setBusy(true);
-    try {
-      const collected: BaseEvent[] = [];
-      await agent.runAgent(
-        {
-          resume: [
-            {
-              interruptId: interrupt.id || INTERRUPT_ID_CLASSIFY,
-              status: "resolved",
-              payload: { approved },
-            },
-          ],
-        },
-        {
-          onEvent: ({ event }) => {
-            collected.push(event);
-          },
-        },
-      );
-      setProtocolEvents((previous) => [...previous, ...collected]);
-      setSharedState(agent.state);
-      setPendingInterrupt(agent.pendingInterrupts[0] ?? null);
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return (
-    <div className="mx-auto flex min-h-screen max-w-[1440px] flex-col px-4 py-4 md:px-6 md:py-5">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-line)] pb-4">
-        <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[var(--color-accent)]">
-            GenUI Lab
-          </p>
-          <h1 className="text-xl font-semibold tracking-tight md:text-2xl">
-            Instrumented UI architecture lab
-          </h1>
+    <div className="mx-auto max-w-[1580px] px-3 py-4 sm:px-6 lg:py-6">
+      <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <svg
+            className="size-10 text-[var(--color-accent)]"
+            viewBox="0 0 40 40"
+            fill="none"
+            aria-hidden="true"
+          >
+            <rect x="1" y="1" width="38" height="38" rx="10" fill="currentColor" />
+            <path
+              d="M7 21h6l4-10 5 18 4-10h7"
+              stroke="var(--color-panel)"
+              strokeWidth="2.4"
+              strokeLinejoin="round"
+            />
+          </svg>
+          <div>
+            <h1 className="text-xl font-semibold tracking-tight">GenUI Lab</h1>
+            <p className="text-xs text-[var(--color-ink-muted)]">
+              Instrumented UI architecture lab
+            </p>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Badge tone="info" data-testid="ag-ui-fixture-badge">
-            Simulated AG-UI agent (fixture)
-          </Badge>
-          <p className="hidden font-mono text-xs text-[var(--color-ink-muted)] sm:block">
-            Experiment: Telemetry 001
-          </p>
+        <div className="flex items-center gap-3">
+          <a
+            className="text-sm underline-offset-4 hover:underline"
+            href="https://github.com/Ensive/genui-lab"
+          >
+            GitHub ↗
+          </a>
           <Button
             variant="outline"
             size="sm"
+            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
             aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
-            onClick={() => setTheme((current) => (current === "dark" ? "light" : "dark"))}
           >
             {theme === "dark" ? "Light" : "Dark"}
           </Button>
         </div>
       </header>
-
-      <section className="mt-4 rounded-lg border border-[var(--color-line)] bg-[var(--color-panel)]/90 p-4 shadow-[0_1px_0_rgba(0,0,0,0.03)]">
-        <p className="max-w-3xl text-sm leading-relaxed text-[var(--color-ink)]">
-          {CANONICAL_TASK}
-        </p>
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          <Button onClick={handleRun} disabled={busy} data-testid="run-experiment">
-            {busy ? "Running…" : "Run experiment"}
-          </Button>
-          <p className="font-mono text-[11px] text-[var(--color-ink-muted)]">
-            Offline · deterministic fixtures · no API key
-          </p>
-        </div>
-
-        {pendingInterrupt ? (
-          <aside
-            className="mt-4 rounded-md border border-[var(--color-warn)]/40 bg-[var(--color-warn-soft)] p-3"
-            data-testid="ag-ui-interrupt"
-            role="region"
-            aria-label="AG-UI interrupt"
-          >
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--color-warn)]">
-              AG-UI interrupt
-            </p>
-            <p className="mt-1 text-sm">{pendingInterrupt.message}</p>
-            <p className="mt-1 font-mono text-[10px] text-[var(--color-ink-muted)]">
-              {pendingInterrupt.id} · reason: {pendingInterrupt.reason}
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Button
-                size="sm"
-                disabled={busy}
-                data-testid="ag-ui-approve"
-                onClick={() => void resolveInterrupt(true)}
-              >
-                Approve classification
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={busy}
-                data-testid="ag-ui-reject"
-                onClick={() => void resolveInterrupt(false)}
-              >
-                Reject
-              </Button>
-            </div>
-          </aside>
-        ) : null}
-      </section>
-
-      <div className="mt-4 grid min-h-[70vh] flex-1 grid-cols-1 gap-3 lg:grid-cols-[240px_minmax(0,1fr)_320px]">
-        <aside className="rounded-lg border border-[var(--color-line)] bg-[var(--color-panel)]/90 p-3">
-          <ModeSelector value={mode} onChange={setMode} />
-        </aside>
-
-        <main className="min-h-[28rem] overflow-auto rounded-lg border border-[var(--color-line)] bg-[var(--color-panel)]/90">
-          <div className="border-b border-[var(--color-line)] px-4 py-2">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--color-ink-muted)]">
-              Result
-            </p>
+      <section
+        className="lab-panel mb-4 flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5"
+        aria-labelledby="task"
+      >
+        <div className="min-w-0 flex-1 basis-96">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono text-xs font-medium uppercase tracking-wide text-[var(--color-accent)]">
+              Telemetry 001
+            </span>
+            <span className="text-xs text-[var(--color-ink-muted)]">
+              Synthetic · {TELEMETRY_DEMO_001.samples.length} samples
+            </span>
           </div>
-          <ResultPanel run={run} onRenderCommitted={onRenderCommitted} />
+          <h2 id="task" className="mt-2 max-w-3xl text-base font-medium leading-snug sm:text-lg">
+            {CANONICAL_TASK}
+          </h2>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button onClick={start} disabled={busy} data-testid="run-experiment">
+            {busy ? "Running…" : "Run experiment"}{" "}
+            <span className="ml-3" aria-hidden="true">
+              →
+            </span>
+          </Button>
+          {agent.busy && agent.source === "live" && (
+            <Button variant="outline" onClick={agent.cancel}>
+              Cancel
+            </Button>
+          )}
+        </div>
+      </section>
+      <div className="lab-shell">
+        <aside className="lab-panel space-y-4 p-4" aria-label="Experiment controls">
+          <label className="block">
+            <span className="lab-label">Routing</span>
+            <select
+              className="lab-select w-full"
+              disabled={busy}
+              value={strategy}
+              onChange={(event) => {
+                clearRun();
+                setStrategy(event.target.value as Strategy);
+              }}
+            >
+              <option value="manual">Manual</option>
+              <option value="rules">Rules</option>
+              <option value="classifier">Local classifier</option>
+            </select>
+          </label>
+          {strategy === "manual" ? (
+            <>
+              <ModeSelector
+                value={mode}
+                disabled={busy}
+                onChange={(id) => {
+                  clearRun();
+                  setMode(id);
+                }}
+              />
+              {mode === "tool-ui" && (
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={assistant}
+                    disabled={busy}
+                    onChange={(e) => {
+                      clearRun();
+                      setAssistant(e.target.checked);
+                    }}
+                  />
+                  Embed assistant-ui
+                </label>
+              )}
+            </>
+          ) : (
+            <label className="block">
+              <span className="lab-label">Presentation intent</span>
+              <textarea
+                className="lab-select w-full resize-y"
+                rows={3}
+                disabled={busy}
+                value={intent}
+                maxLength={240}
+                onChange={(e) => {
+                  if (last) clearRun();
+                  setIntent(e.target.value);
+                }}
+              />
+              <span className="text-xs text-[var(--color-ink-muted)]">
+                Only the view changes. Try “brief summary” or “interactive explorer”.
+              </span>
+            </label>
+          )}
+          <div className="space-y-2 border-t border-[var(--color-line)] pt-4">
+            <label>
+              <span className="lab-label">AG-UI source</span>
+              <select
+                disabled={busy}
+                className="lab-select w-full"
+                value={agent.source}
+                onChange={(e) => {
+                  clearRun();
+                  agent.setSource(e.target.value === "live" ? "live" : "fixture");
+                }}
+              >
+                <option value="fixture">Fixture agent</option>
+                <option value="live" disabled={!agent.liveAvailable}>
+                  Live agent{!agent.liveAvailable ? " · unavailable" : ""}
+                </option>
+              </select>
+            </label>
+            {agent.source === "fixture" ? (
+              <p
+                className="mt-2 text-xs leading-relaxed text-[var(--color-ink-muted)]"
+                data-testid="ag-ui-fixture-badge"
+              >
+                Simulated AG-UI agent (fixture) · Offline
+              </p>
+            ) : (
+              <Badge data-testid="agent-live">Live · {agent.model}</Badge>
+            )}
+          </div>
+        </aside>
+        <main className="lab-panel min-h-72 overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-line)] px-4 py-3">
+            <h2 className="text-sm font-semibold">
+              Result{selected ? ` · ${selected.name}` : ""}
+              {last?.assistant ? " / assistant-ui" : ""}
+            </h2>
+            {last && (
+              <span className="font-mono text-xs text-[var(--color-ink-muted)]">{last.run.id}</span>
+            )}
+          </div>
+          {(error || agent.error) && (
+            <p role="alert" className="m-4 text-sm text-[var(--color-critical)]">
+              {error || agent.error}
+            </p>
+          )}
+          {last?.route.fallback && (
+            <p role="status" className="m-4 text-sm">
+              {last.route.reason}
+            </p>
+          )}
+          {agent.pendingInterrupt && (
+            <section
+              aria-label="AG-UI interrupt"
+              className="m-4 rounded-lg border border-[var(--color-warn)]/40 bg-[var(--color-warn-soft)] p-3"
+              data-testid="ag-ui-interrupt"
+            >
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--color-warn)]">
+                Classification review
+              </h3>
+              <p className="my-2 text-sm">{agent.pendingInterrupt.message}</p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  size="sm"
+                  disabled={busy}
+                  data-testid="ag-ui-approve"
+                  onClick={() => agent.resolveInterrupt(true)}
+                >
+                  Approve classification
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busy}
+                  data-testid="ag-ui-reject"
+                  onClick={() => agent.resolveInterrupt(false)}
+                >
+                  Reject
+                </Button>
+              </div>
+            </section>
+          )}
+          {agent.source === "fixture" &&
+            last &&
+            typeof agent.sharedState === "object" &&
+            agent.sharedState &&
+            "classificationApproved" in agent.sharedState && (
+              <p role="status" className="m-4 text-sm">
+                Classification {agent.sharedState.classificationApproved ? "approved" : "rejected"}.
+                Measured severity remains {last.run.domainResult?.status}.
+              </p>
+            )}
+          {agent.source === "live" && last && (
+            <section className="m-4 space-y-1 rounded-md bg-[var(--color-panel-muted)] p-3 text-sm">
+              <h3 className="font-semibold">Live model commentary</h3>
+              <p className="text-xs text-[var(--color-ink-muted)]">
+                Check generated claims against the measured result below.
+              </p>
+              <p data-testid="live-commentary">
+                {agent.text || (agent.busy ? "Waiting for model output…" : "No model output.")}
+              </p>
+            </section>
+          )}
+          <ResultPanel
+            run={run}
+            assistant={!!last?.assistant}
+            start={last?.start ?? 0}
+            onCommit={onCommit}
+          />
         </main>
-
-        <aside className="min-h-[28rem] overflow-hidden rounded-lg border border-[var(--color-line)] bg-[var(--color-panel)]/90">
+        <aside className="lab-panel lab-inspector" aria-label="Run evidence">
           <Inspector
             run={run}
-            protocolEvents={protocolEvents}
-            sharedState={sharedState}
-            renderStartedAt={renderStartedAt}
-            renderFinishedAt={renderFinishedAt}
+            protocolEvents={agent.protocolEvents}
+            sharedState={agent.sharedState}
+            route={last?.route}
+            intent={last?.intent}
+            renderMs={renderMs}
+            usage={agent.usage}
           />
         </aside>
       </div>

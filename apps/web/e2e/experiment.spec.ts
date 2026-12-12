@@ -4,9 +4,7 @@ test.describe("GenUI Lab vertical slice", () => {
   test("loads, runs markdown, switches to tool UI, and shows inspector data", async ({ page }) => {
     await page.goto("/");
 
-    await expect(
-      page.getByRole("heading", { name: /Instrumented UI architecture lab/i }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: /GenUI Lab/i })).toBeVisible();
     await expect(page.getByText(/Analyze vehicle telemetry for VIN DEMO-001/i)).toBeVisible();
     await expect(page.getByTestId("ag-ui-fixture-badge")).toBeVisible();
 
@@ -72,5 +70,6 @@ test.describe("GenUI Lab vertical slice", () => {
       "classificationApproved",
     );
     await expect(page.getByTestId("inspector-shared-state")).toContainText("false");
+    await expect(page.getByTestId("inspector-shared-state")).toContainText("critical");
   });
 });
