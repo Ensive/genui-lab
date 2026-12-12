@@ -1,0 +1,147 @@
+$ pnpm lint && pnpm typecheck && pnpm test && pnpm build
+$ biome check .
+biome.json:18:13 deserialize  DEPRECATED  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  i The use of the recommended field has been deprecated, and will removed in the next major version of Biome. Use preset instead.
+  
+    16 │     "lineWidth": 100
+    17 │   },
+  > 18 │   "linter": {
+       │             ^
+  > 19 │     "enabled": true,
+        ...
+  > 25 │     }
+  > 26 │   },
+       │   ^
+    27 │   "css": {
+    28 │     "parser": {
+  
+  i Migrate the configuration with the proper command
+  
+  $ biome migrate
+  
+
+Checked 69 files in 27ms. No fixes applied.
+Found 1 info.
+$ pnpm -r typecheck
+packages/observability typecheck$ tsc -p tsconfig.json --noEmit
+packages/ui-contract typecheck$ tsc -p tsconfig.json --noEmit
+packages/domain typecheck$ tsc -p tsconfig.json --noEmit
+packages/observability typecheck: Done
+packages/domain typecheck: Done
+packages/fixtures typecheck$ tsc -p tsconfig.json --noEmit
+packages/ui-contract typecheck: Done
+packages/experiment-core typecheck$ tsc -p tsconfig.json --noEmit
+packages/fixtures typecheck: Done
+packages/ag-ui-adapter typecheck$ tsc -p tsconfig.json --noEmit
+packages/experiment-core typecheck: Done
+packages/ag-ui-adapter typecheck: Done
+apps/web typecheck$ tsc -p tsconfig.json --noEmit
+apps/web typecheck: Done
+$ pnpm -r --filter "./packages/**" test && pnpm --filter @genui-lab/web test
+Scope: 6 of 8 workspace projects
+packages/ui-contract test$ vitest run
+packages/domain test$ vitest run
+packages/observability test$ vitest run
+packages/ui-contract test: 
+packages/ui-contract test:  RUN  v5.0.5 <repo>/packages/ui-contract
+packages/observability test: 
+packages/ui-contract test: 
+packages/observability test:  RUN  v5.0.5 <repo>/packages/observability
+packages/observability test: 
+packages/domain test: 
+packages/domain test:  RUN  v5.0.5 <repo>/packages/domain
+packages/domain test: 
+packages/ui-contract test: 
+packages/ui-contract test:  Test Files  2 passed (2)
+packages/ui-contract test:       Tests  4 passed (4)
+packages/ui-contract test:    Start at  13:39:04
+packages/ui-contract test:    Duration  607ms (transform 62%, import 26%, worker 9%, tests 3%)
+packages/ui-contract test: 
+packages/ui-contract test: Done
+packages/observability test: 
+packages/observability test:  Test Files  2 passed (2)
+packages/observability test:       Tests  2 passed (2)
+packages/observability test:    Start at  13:39:04
+packages/observability test:    Duration  776ms (import 46%, transform 46%, worker 7%, tests 1%)
+packages/domain test: 
+packages/domain test:  Test Files  2 passed (2)
+packages/domain test:       Tests  6 passed (6)
+packages/domain test:    Start at  13:39:04
+packages/domain test:    Duration  775ms (transform 54%, import 29%, worker 15%, tests 2%)
+packages/observability test: 
+packages/domain test: 
+packages/observability test: Done
+packages/domain test: Done
+packages/fixtures test$ vitest run
+packages/experiment-core test$ vitest run
+packages/experiment-core test: 
+packages/experiment-core test:  RUN  v5.0.5 <repo>/packages/experiment-core
+packages/experiment-core test: 
+packages/fixtures test: 
+packages/fixtures test:  RUN  v5.0.5 <repo>/packages/fixtures
+packages/fixtures test: 
+packages/experiment-core test: 
+packages/experiment-core test:  Test Files  4 passed (4)
+packages/experiment-core test:       Tests  6 passed (6)
+packages/experiment-core test:    Start at  13:39:06
+packages/experiment-core test:    Duration  346ms (transform 52%, import 43%, tests 4%, worker 1%)
+packages/experiment-core test: 
+packages/experiment-core test: Done
+packages/fixtures test: 
+packages/fixtures test:  Test Files  2 passed (2)
+packages/fixtures test:       Tests  4 passed (4)
+packages/fixtures test:    Start at  13:39:06
+packages/fixtures test:    Duration  210ms (transform 46%, import 45%, tests 6%, worker 3%)
+packages/fixtures test: 
+packages/fixtures test: Done
+packages/ag-ui-adapter test$ vitest run
+packages/ag-ui-adapter test: 
+packages/ag-ui-adapter test:  RUN  v5.0.5 <repo>/packages/ag-ui-adapter
+packages/ag-ui-adapter test: 
+packages/ag-ui-adapter test: 
+packages/ag-ui-adapter test:  Test Files  1 passed (1)
+packages/ag-ui-adapter test:       Tests  2 passed (2)
+packages/ag-ui-adapter test:    Start at  13:39:07
+packages/ag-ui-adapter test:    Duration  539ms (import 77%, transform 15%, tests 8%, worker 1%)
+packages/ag-ui-adapter test: 
+packages/ag-ui-adapter test: Done
+$ vitest run
+
+ RUN  v5.0.5 <repo>/apps/web
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  13:39:08
+   Duration  234ms (transform 60%, import 34%, tests 4%, worker 2%)
+
+$ pnpm -r --filter "./packages/**" build && pnpm --filter @genui-lab/web build
+packages/observability build$ tsc -p tsconfig.json
+packages/ui-contract build$ tsc -p tsconfig.json
+packages/domain build$ tsc -p tsconfig.json
+packages/observability build: Done
+packages/domain build: Done
+packages/fixtures build$ tsc -p tsconfig.json
+packages/ui-contract build: Done
+packages/experiment-core build$ tsc -p tsconfig.json
+packages/fixtures build: Done
+packages/ag-ui-adapter build$ tsc -p tsconfig.json
+packages/ag-ui-adapter build: Done
+packages/experiment-core build: Done
+$ tsc -p tsconfig.json --noEmit && vite build
+vite v8.3.4 building client environment for production...
+transforming...
+✓ 1224 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                     0.86 kB │ gzip:   0.46 kB
+dist/assets/index-aNfQhxiw.css     17.81 kB │ gzip:   4.50 kB
+dist/assets/index-Diy_KsqF.js   1,040.12 kB │ gzip: 299.64 kB
+
+✓ built in 695ms
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.

@@ -1,0 +1,29 @@
+{
+  "booleanFalse": {
+    "approval": false,
+    "sharedStatus": "warning",
+    "domainStatus": "critical"
+  },
+  "stringFalse": {
+    "approval": true,
+    "sharedStatus": "critical",
+    "domainStatus": "critical"
+  },
+  "anomalyIdentity": {
+    "before": "alert:temperature-anomaly-001",
+    "afterEarlierIntervalInserted": "alert:temperature-anomaly-002"
+  },
+  "lowerLimit": {
+    "value": -20,
+    "severity": "warning",
+    "chartSummary": "Battery temperature rises above the normal band during 2026-03-15T10:10:00.000Z to 2026-03-15T10:10:00.000Z, peaking at -20 °C. Ambient temperature stays comparatively flat."
+  },
+  "emittedLifecycle": [
+    "RUN_STARTED",
+    "DOMAIN_ANALYSIS_STARTED",
+    "DOMAIN_ANALYSIS_FINISHED",
+    "REPRESENTATION_STARTED",
+    "REPRESENTATION_FINISHED",
+    "RUN_COMPLETED"
+  ]
+}

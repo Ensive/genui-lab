@@ -1,0 +1,27 @@
+import { writeFileSync } from 'node:fs';
+import * as domain from '../../packages/domain/src/index';
+import * as fixtures from '../../packages/fixtures/src/index';
+import * as protocol from '../../packages/ag-ui-adapter/src/index';
+import * as core from '../../packages/experiment-core/src/index';
+test("record source behavior for the founding-prompt audit", async () => {
+const out = {};
+const fixture = fixtures.TELEMETRY_DEMO_001;
+const nominal = domain.analyzeTelemetry(fixture);
+for (const [label, value] of [['booleanFalse', false], ['stringFalse', 'false']]) {
+  const agent = new protocol.TelemetryFixtureAgent({fixture});
+  await agent.runAgent();
+  await agent.runAgent({resume:[{interruptId:protocol.INTERRUPT_ID_CLASSIFY,status:'resolved',payload:{approved:value}}]});
+  out[label] = {approval:agent.state.classificationApproved,sharedStatus:agent.state.status,domainStatus:agent.getAnalysis().status};
+}
+const earlier = {...fixture,samples:[{...fixture.samples[0],timestamp:'2026-03-15T09:58:00.000Z',batteryTemperatureC:57},...fixture.samples]};
+const sameInterval = domain.analyzeTelemetry(earlier).anomalies.find(a => a.start===nominal.anomalies[0].start);
+out.anomalyIdentity = {before:nominal.anomalies[0].id,afterEarlierIntervalInserted:sameInterval.id};
+const cold = {...fixture,samples:fixture.samples.map(s=>({...s,batteryTemperatureC:s.timestamp==='2026-03-15T10:10:00.000Z'?-20:32}))};
+const coldAnalysis=domain.analyzeTelemetry(cold);
+const coldTree=core.toolUiAdapter.createRepresentation(coldAnalysis);
+out.lowerLimit = {value:coldAnalysis.anomalies[0].peakValue,severity:coldAnalysis.anomalies[0].severity,chartSummary:coldTree.root.children.find(n=>n.kind==='TimeSeriesChart').summary};
+const run=await core.runExperiment({experimentId:'telemetry-001',task:fixtures.CANONICAL_TASK,renderMode:'tool-ui'},{fixture});
+out.emittedLifecycle=run.events.map(e=>e.type);
+writeFileSync('/private/tmp/genui-foundation-audit-20261206/probe.json', JSON.stringify(out,null,2)+'\n');
+
+});

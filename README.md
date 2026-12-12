@@ -10,6 +10,10 @@ GenUI Lab compares multiple ways an AI system can present the same task: prose, 
 
 > **Status:** experimental research project. Public APIs will evolve. Not a production chatbot framework.
 
+**Returning to the project?** Start with the [direction and cold-start review](docs/design/direction-and-cold-start.md). Spacecraft Ops is now managed separately; this repository continues to study UI architectures through comparable experiments.
+
+Original scope and evidence: [founding prompt coverage audit](docs/design/founding-prompt-audit.md), including implemented capabilities, future issue coverage, and remaining gaps.
+
 ## Why this exists
 
 Most AI product demos collapse to:
@@ -38,6 +42,7 @@ packages/fixtures        deterministic synthetic data
 packages/ui-contract     controlled UI vocabulary + stable IDs
 packages/experiment-core run lifecycle + representation adapters
 packages/observability   events + honest timing metrics
+packages/ag-ui-adapter   fixture agent protocol and shared state
 apps/web                 React shell, renderers, inspector
 ```
 
@@ -103,6 +108,7 @@ genui-lab/
 │   ├── ui-contract/
 │   ├── experiment-core/
 │   ├── fixtures/
+│   ├── ag-ui-adapter/
 │   └── observability/
 ├── docs/
 │   ├── architecture/         layers, adapters, protocols, …

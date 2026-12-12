@@ -21,9 +21,12 @@ You do **not** need the founding chat prompt. Read in order:
 2. [`GLOSSARY.md`](GLOSSARY.md)  
 3. [`docs/adr/`](docs/adr/) (0001–0003)  
 4. [`docs/design/roadmap.md`](docs/design/roadmap.md)  
-5. The open GitHub issue + design doc for the milestone you will implement  
+5. [`docs/design/direction-and-cold-start.md`](docs/design/direction-and-cold-start.md) — independent project direction, baseline concerns, and portable workflow
+6. The open GitHub issue + design doc for the milestone you will implement
 
-Then: `/grill-with-docs` (only if decisions remain) → `/to-spec` → `/to-tickets` → `/tdd` / `/implement`.
+Then: resolve the slice's open decisions → record its specification and acceptance → break down work → implement and validate. Local slash-command skills are optional shortcuts; the linked cold-start procedure works without them.
+
+**Project boundary:** Spacecraft Ops has its own repository and session. GenUI Lab retains its UI-architecture research thesis and Telemetry 001 baseline. See the direction review for proposed sequencing; existing issue acceptance remains explicit.
 
 ## Current state
 
@@ -53,6 +56,10 @@ Done: M1 ([#17](https://github.com/Ensive/genui-lab/issues/17)) · M2 ([#3](http
 ## Next milestone (default)
 
 **M3 — Declarative GenUI** ([#11](https://github.com/Ensive/genui-lab/issues/11)) unless the user asks for **M2.1** first.
+
+Before implementation, read the [baseline concerns and proposed smaller experiment slices](docs/design/direction-and-cold-start.md). M3 is the next representation milestone, not a claim that its remaining design choices or current baseline defects are resolved.
+
+When checking original scope, choosing hardening work, or closing a milestone, consult the [founding prompt audit](docs/design/founding-prompt-audit.md): all 26 sections, definition-of-done evidence, and explicit follow-up IDs. A documented topic is not automatically implemented or covered by issue acceptance.
 
 - Do **not** conflate AG-UI with A2UI / json-render / OpenUI (ADR-0001 / ADR-0003)
 - Keep Telemetry 001 as the canonical task

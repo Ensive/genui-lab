@@ -4,6 +4,10 @@ These documents capture milestone intent so **new agent sessions can continue wi
 
 Full table + ordering: **[roadmap.md](./roadmap.md)**.
 
+Current assessment and proposed sequencing: **[direction-and-cold-start.md](./direction-and-cold-start.md)**. Read it when returning after a gap or selecting new work; it records baseline concerns and the separation from Spacecraft Ops.
+
+Original requirements and verification: **[founding-prompt-audit.md](./founding-prompt-audit.md)**. Use its section matrix and follow-up IDs to check scope before implementation or milestone closure.
+
 | Milestone | Status | Design doc | GitHub |
 | --- | --- | --- | --- |
 | M1 — Foundation | Done on `main` | [m1-foundation.md](./m1-foundation.md) | [#17](https://github.com/Ensive/genui-lab/issues/17) (closed) |
@@ -20,7 +24,7 @@ Full table + ordering: **[roadmap.md](./roadmap.md)**.
 1. Read root [`AGENTS.md`](../../AGENTS.md)
 2. Read [`GLOSSARY.md`](../../GLOSSARY.md) + ADRs in [`docs/adr/`](../adr/)
 3. Read [roadmap.md](./roadmap.md) + the design doc for the **next open milestone issue**
-4. `/grill-with-docs` only if the milestone design still has open decisions; otherwise `/to-spec` → `/to-tickets` → `/implement`
+4. Read the direction review, resolve the selected slice's open decisions, record acceptance, break down work, and implement with relevant validation. Slash-command skills are optional local shortcuts, not fresh-clone prerequisites.
 
 ## Invariants (all milestones)
 
