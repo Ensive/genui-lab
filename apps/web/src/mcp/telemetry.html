@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UClicn+KHM7QEpLHP5uCzqJ7sbZQcWI6NrP5rRrK7zM='; style-src 'unsafe-inline'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Telemetry explorer</title>
+  <style>
+    :root {color-scheme:light;--text:#202528;--sub:#505c61;--line:#d6d7d4;--accent:#0f6e6a;--fill:#e2eeec;--panel:#fbfaf7}
+    :root.dark {color-scheme:dark;--text:#e8e6e1;--sub:#b1bac1;--line:#38454a;--accent:#64cec3;--fill:#183334;--panel:#1a1d22}
+    * {box-sizing:border-box}
+    body {margin:0;color:var(--text);background:var(--panel);font:14px/1.5 system-ui,sans-serif}
+    main {padding:16px;max-width:100%;overflow-wrap:anywhere}
+    h1 {font-size:18px;line-height:1.3;margin:0}
+    p {color:var(--sub);margin:8px 0}
+    label {display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer;margin:14px 0}
+    input {width:18px;height:18px;accent-color:var(--accent)}
+    :focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+    table {border-collapse:collapse;font:13px/1.5 ui-monospace,monospace;width:100%;font-variant-numeric:tabular-nums}
+    th,td {padding:6px;border-bottom:1px solid var(--line);text-align:right}
+    th {font:600 12px/1.5 system-ui,sans-serif}
+    th:first-child,td:first-child {text-align:left}
+    tr.deviation {background:var(--fill);color:var(--accent);font-weight:600}
+    caption {text-align:left;padding-bottom:6px;color:var(--sub)}
+    footer {margin-top:12px;color:var(--sub);font-size:12px}
+  </style>
+</head>
+<body>
+  <main>
+    <h1 id="heading">Telemetry explorer</h1>
+    <p id="summary" role="status">Waiting for analysis…</p>
+    <section id="explorer" hidden>
+      <label><input id="filter" type="checkbox" checked> Anomaly intervals only</label>
+      <table>
+        <caption id="count" aria-live="polite"></caption>
+        <thead><tr><th scope="col">UTC</th><th scope="col">Battery °C</th><th scope="col">Ambient °C</th><th scope="col">Anomaly</th></tr></thead>
+        <tbody id="samples"></tbody>
+      </table>
+      <footer id="source"></footer>
+    </section>
+  </main>
+  <script>
+    "use strict";
+    const version = "2026-01-26";
+    const byId = id => document.getElementById(id);
+    const send = message => parent.postMessage({jsonrpc:"2.0", ...message}, "*");
+    const theme = context => document.documentElement.classList.toggle("dark", context?.theme === "dark");
+    const filter = byId("filter");
+    let initialized = false;
+    function show(analysis) {
+      const battery = analysis.series.find(s => s.id === "chart:battery-temperature");
+      const ambient = analysis.series.find(s => s.id === "chart:ambient-temperature");
+      const reference = new Map(ambient?.points.map(p => [p.timestamp, p.value]));
+      const samples = battery?.points ?? [];
+      const draw = () => {
+        const body = byId("samples");
+        body.replaceChildren();
+        for (const point of samples) {
+          const time = Date.parse(point.timestamp);
+          const deviation = analysis.anomalies.some(a => Date.parse(a.start) <= time && time <= Date.parse(a.end));
+          if (filter.checked && !deviation) continue;
+          const row = body.insertRow();
+          if (deviation) row.className = "deviation";
+          const values = [new Date(time).toISOString().slice(11,16), point.value, reference.get(point.timestamp) ?? "—", deviation ? "Yes" : "No"];
+          for (const value of values) row.insertCell().textContent = String(value);
+        }
+        byId("count").textContent = body.rows.length + " of " + samples.length + " samples";
+      };
+      byId("heading").textContent = analysis.title;
+      byId("summary").textContent = analysis.summary;
+      byId("source").textContent = analysis.sources.map(s => s.label).join(" · ");
+      filter.checked = analysis.anomalies.length > 0;
+      filter.onchange = draw;
+      draw();
+      byId("explorer").hidden = false;
+    }
+    function onMessage({source, data}) {
+      if (source !== parent || data?.jsonrpc !== "2.0") return;
+      if (!initialized && data.id === 1 && data.result?.protocolVersion === version) {
+        initialized = true;
+        theme(data.result.hostContext);
+        send({method:"ui/notifications/initialized", params:{}});
+        return;
+      }
+      if (!initialized) return;
+      if (data.method === "ui/notifications/host-context-changed") theme(data.params);
+      if (data.method === "ui/notifications/tool-result") {
+        try {
+          show(data.params.structuredContent);
+        } catch {
+          byId("explorer").hidden = true;
+          byId("summary").textContent = "Could not read the telemetry result.";
+        }
+      }
+      if (data.method === "ui/resource-teardown") {
+        removeEventListener("message", onMessage);
+        send({id:data.id, result:{}});
+      }
+    }
+    addEventListener("message", onMessage);
+    send({id:1, method:"ui/initialize", params:{protocolVersion:version, appInfo:{name:"telemetry-explorer", version:"1.0.0"}, appCapabilities:{availableDisplayModes:["inline"]}}});
+  </script>
+</body>
+</html>
