@@ -29,3 +29,5 @@ skills-lock.json
 
 # Git worktrees (local isolation)
 .worktrees/
+
+.pnpm-store/

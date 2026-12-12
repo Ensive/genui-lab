@@ -61,6 +61,7 @@ for (const width of [390, 1280]) {
       baseline ??= analysis;
       expect(analysis).toEqual(baseline);
       await page.getByRole("tab", { name: "Timing" }).click();
+      await expect(page.getByTestId("inspector-metrics")).toBeVisible();
       await expect(page.getByTestId("inspector-metrics")).not.toContainText("not measured");
       await expect(page.getByRole("alert")).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
