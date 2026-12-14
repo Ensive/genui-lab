@@ -2,7 +2,7 @@
 
 **An instrumented laboratory for generative, agentic, and intelligent user interfaces.**
 
-[Open the lab](https://genui.ensive.dev) · [Run the evaluations](docs/experiments/evaluation.md) · [Architecture](docs/architecture/overview.md) · [Operations](docs/operations.md)
+[Open the lab](https://genui.ensive.dev) · [Project overview](docs/project-overview.md) · [Run the evaluations](docs/experiments/evaluation.md) · [Architecture](docs/architecture/overview.md) · [Operations](docs/operations.md)
 
 > GenUI Lab does not ask which framework is “best.” It asks which architectural boundary and UI-generation strategy works best for a given interaction.
 
